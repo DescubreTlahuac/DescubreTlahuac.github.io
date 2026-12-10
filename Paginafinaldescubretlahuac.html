@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descubre Tláhuac | Directorio Comercial y Marketplace Local</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        /* Scrollbars personalizados */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Resaltado de la guía interactiva */
+        .tour-highlight {
+            position: relative;
+            z-index: 65 !important;
+            box-shadow: 0 0 0 4px #10b981, 0 0 0 9999px rgba(15, 23, 42, 0.72) !important;
+            border-radius: 1rem;
+            transition: all 0.25s ease;
+        }
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-modal {
+            animation: fadeInScale 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ========================================================================= -->
+    <!-- GUÍA INTERACTIVA DE PRIMER USO (OVERLAY + TARJETA EXPLICATIVA) -->
+    <!-- ========================================================================= -->
+    <div id="tour-backdrop" class="fixed inset-0 z-[60] hidden bg-slate-900/70 backdrop-blur-[1px] transition-opacity"></div>
+    <div id="tour-popover" class="fixed z-[70] hidden bg-white rounded-3xl shadow-2xl border-2 border-emerald-500 p-5 max-w-sm w-[92vw] animate-modal">
+        <div class="flex items-center justify-between mb-2">
+            <span id="tour-step-badge" class="text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">
+                Paso 1 de 8
+            </span>
+            <button onclick="endTour()" class="text-xs font-semibold text-gray-400 hover:text-gray-700">
+                Omitir guía <i class="fa-solid fa-xmark ml-1"></i>
+            </button>
+        </div>
+        <h4 id="tour-title" class="text-base font-extrabold text-slate-900 mb-1.5">¡Bienvenido a Descubre Tláhuac!</h4>
+        <p id="tour-desc" class="text-xs text-gray-600 leading-relaxed mb-4">
+            Explora comercios locales, compara precios y apoya la economía de los pueblos y colonias de Tláhuac.
+        </p>
+        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+            <button id="tour-prev-btn" onclick="prevTourStep()" class="px-3 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-xl transition">
+                ← Anterior
+            </button>
+            <button id="tour-next-btn" onclick="nextTourStep()" class="px-4 py-2 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow transition">
+                Siguiente →
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: CREAR CUENTA CON DIRECCIÓN EN TLÁHUAC -->
+    <!-- ========================================================================= -->
+    <div id="register-account-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden border border-emerald-100 my-auto animate-modal">
+            <div class="bg-gradient-to-r from-emerald-700 via-teal-700 to-slate-900 p-5 sm:p-6 text-white flex items-start justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-amber-300 text-xl border border-white/20">
+                        <i class="fa-solid fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-lg sm:text-xl leading-tight">Crear Cuenta en Descubre Tláhuac</h3>
+                        <p class="text-xs text-emerald-100 mt-0.5">Registra tu dirección para descubrir los mejores negocios cerca de ti</p>
+                    </div>
+                </div>
+                <button onclick="closeRegisterAccountModal()" class="text-white/70 hover:text-white bg-white/10 hover:bg-white/20 w-8 h-8 rounded-full flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="register-account-form" onsubmit="handleCreateAccountSubmit(event)" class="p-5 sm:p-6 space-y-4 text-xs max-h-[82vh] overflow-y-auto custom-scrollbar">
+                <div class="space-y-3">
+                    <h4 class="font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 text-emerald-700">
+                        <i class="fa-solid fa-id-card"></i> 1. Datos de tu Cuenta
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-bold text-gray-700 block mb-1">Nombre completo *</label>
+                            <input type="text" id="reg-user-name" required placeholder="Ej. Ana Sofía Hernández" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="font-bold text-gray-700 block mb-1">Teléfono / WhatsApp *</label>
+                            <input type="tel" id="reg-user-phone" required placeholder="Ej. 55 5848 1234" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-bold text-gray-700 block mb-1">Correo electrónico *</label>
+                            <input type="email" id="reg-user-email" required placeholder="vecino@tlahuac.mx" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="font-bold text-gray-700 block mb-1">Contraseña *</label>
+                            <input type="password" id="reg-user-password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-gray-200 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                        <h4 class="font-extrabold text-xs uppercase tracking-wider flex items-center gap-1.5 text-emerald-700">
+                            <i class="fa-solid fa-location-dot"></i> 2. Tu Dirección en Tláhuac
+                        </h4>
+                        <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
+                            Calcula los mejores negocios cercanos
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-bold text-gray-700 block mb-1">Pueblo o Colonia *</label>
+                            <select id="reg-user-colonia" required class="w-full border border-gray-300 rounded-xl p-2.5 bg-white font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="San Juan Ixtayopan">San Juan Ixtayopan</option>
+                                <option value="Peña Alta">Peña Alta</option>
+                                <option value="Quiahuatla">Quiahuatla</option>
+                                <option value="Cerrillos III">Cerrillos III</option>
+                                <option value="San Antonio Tecómitl">San Antonio Tecómitl</option>
+                                <option value="Santiago Tulyehualco">Santiago Tulyehualco</option>
+                                <option value="San Pedro Tláhuac">San Pedro Tláhuac</option>
+                                <option value="San Francisco Tlaltenco">San Francisco Tlaltenco</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold text-gray-700 block mb-1">Calle y Número *</label>
+                            <input type="text" id="reg-user-street" required placeholder="Ej. Av. Sur del Comercio #45" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="font-bold text-gray-700 block mb-1">Entre calles o referencia</label>
+                        <input type="text" id="reg-user-reference" placeholder="Ej. Frente a la Parroquia de San Juan Bautista" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
+                        <p class="text-[11px] font-bold text-emerald-900">
+                            <i class="fa-solid fa-wand-magic-sparkles text-emerald-600 mr-1"></i> Rellenar dirección de ejemplo rápida:
+                        </p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="fillSampleAddress('San Juan Ixtayopan', 'Av. Sur del Comercio #45', 'Frente a Parroquia de San Juan Bautista')" class="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-[10px] font-semibold transition">
+                                San Juan Ixtayopan
+                            </button>
+                            <button type="button" onclick="fillSampleAddress('Peña Alta', 'Educación Tecnológica #18', 'Cerca de Peña Alta')" class="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-[10px] font-semibold transition">
+                                Peña Alta
+                            </button>
+                            <button type="button" onclick="fillSampleAddress('San Antonio Tecómitl', 'Avenida Morelos #65', 'Centro de Tecómitl')" class="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-[10px] font-semibold transition">
+                                San Antonio Tecómitl
+                            </button>
+                            <button type="button" onclick="fillSampleAddress('Quiahuatla', 'Nueva Cataluña #110', 'Cerca de Isidro Tapia')" class="px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-[10px] font-semibold transition">
+                                Quiahuatla
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <button type="button" onclick="closeRegisterAccountModal(); openLoginModal('client');" class="text-xs font-semibold text-emerald-700 hover:underline">
+                        ¿Ya tienes cuenta? Inicia sesión aquí
+                    </button>
+                    <button type="submit" class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs">
+                        <i class="fa-solid fa-location-crosshairs"></i> Crear Cuenta y Ver Cercanos
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: EDITAR DIRECCIÓN Y PERFIL DEL CLIENTE -->
+    <!-- ========================================================================= -->
+    <div id="user-address-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200 my-auto animate-modal">
+            <div class="bg-slate-900 p-5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center text-white text-lg">
+                        <i class="fa-solid fa-house-user"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-base">Mi Cuenta y Dirección Local</h3>
+                        <p id="profile-modal-email-sub" class="text-xs text-slate-400">Actualiza tu ubicación para recalcular comercios cercanos</p>
+                    </div>
+                </div>
+                <button onclick="closeUserAddressModal()" class="text-gray-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleUpdateAddressSubmit(event)" class="p-5 space-y-4 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="font-bold text-gray-700 block mb-1">Nombre *</label>
+                        <input type="text" id="edit-user-name" required class="w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="font-bold text-gray-700 block mb-1">Teléfono *</label>
+                        <input type="tel" id="edit-user-phone" required class="w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="font-bold text-gray-700 block mb-1">Pueblo / Colonia *</label>
+                        <select id="edit-user-colonia" required class="w-full border border-gray-300 rounded-xl p-2.5 bg-white font-semibold focus:ring-2 focus:ring-emerald-500">
+                            <option value="San Juan Ixtayopan">San Juan Ixtayopan</option>
+                            <option value="Peña Alta">Peña Alta</option>
+                            <option value="Quiahuatla">Quiahuatla</option>
+                            <option value="Cerrillos III">Cerrillos III</option>
+                            <option value="San Antonio Tecómitl">San Antonio Tecómitl</option>
+                            <option value="Santiago Tulyehualco">Santiago Tulyehualco</option>
+                            <option value="San Pedro Tláhuac">San Pedro Tláhuac</option>
+                            <option value="San Francisco Tlaltenco">San Francisco Tlaltenco</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="font-bold text-gray-700 block mb-1">Calle y Número *</label>
+                        <input type="text" id="edit-user-street" required class="w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1">Referencias</label>
+                    <input type="text" id="edit-user-reference" class="w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-gray-200">
+                    <button type="button" onclick="closeUserAddressModal(); openAccountModal('orders');" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold rounded-xl">
+                        <i class="fa-solid fa-bag-shopping mr-1"></i> Mis Compras
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeUserAddressModal(); logoutToPublic();" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 font-bold rounded-xl">
+                            Cerrar Sesión
+                        </button>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow">
+                            Guardar Dirección
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: INICIO DE SESIÓN (CLIENTE / TIENDA / SUPERUSUARIO) -->
+    <!-- ========================================================================= -->
+    <div id="login-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200 animate-modal">
+            <div class="bg-slate-900 p-5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <h3 id="login-modal-title" class="font-extrabold text-base">Iniciar Sesión</h3>
+                        <p id="login-modal-subtitle" class="text-[11px] text-slate-400">Acceso seguro a Descubre Tláhuac</p>
+                    </div>
+                </div>
+                <button onclick="closeLoginModal()" class="text-gray-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form onsubmit="handleLoginSubmit(event)" class="p-6 space-y-4 text-xs">
+                <input type="hidden" id="login-portal-type" value="client">
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1">Correo electrónico</label>
+                    <input type="email" id="login-email" required placeholder="usuario@tlahuac.mx" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="font-bold text-gray-700 block mb-1">Contraseña</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full border border-gray-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow transition">
+                    Ingresar a la Plataforma
+                </button>
+                <div class="pt-2 text-center border-t border-gray-100">
+                    <button type="button" onclick="closeLoginModal(); openRegisterAccountModal();" class="text-xs font-bold text-emerald-700 hover:underline">
+                        ¿Aún no tienes cuenta? Regístrate con tu dirección aquí →
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 1: USUARIO COMÚN (CLIENTE / PORTAL PÚBLICO) -->
+    <!-- ========================================================================= -->
+    <div id="view-client" class="flex-1 flex flex-col">
+
+        <!-- BARRA DE NAVEGACIÓN PRINCIPAL -->
+        <header class="bg-white border-b border-gray-200 sticky top-0 z-40 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                    <!-- LOGOTIPO -->
+                    <a href="#" onclick="resetClientFilters(); return false;" class="flex items-center gap-3 group">
+                        <div class="w-10 h-10 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition">
+                            <i class="fa-solid fa-store text-lg"></i>
+                        </div>
+                        <div>
+                            <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 block leading-none">
+                                Descubre <span class="text-emerald-600">Tláhuac</span>
+                            </span>
+                            <span class="text-[11px] font-medium text-gray-500">Comercio Local • CDMX</span>
+                        </div>
+                    </a>
+
+                    <!-- BUSCADOR Y SELECTOR DE COLONIA -->
+                    <div id="tour-search-box" class="order-3 md:order-2 w-full md:flex-1 md:max-w-xl flex flex-col sm:flex-row gap-2">
+                        <div class="relative flex-1">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-gray-400 text-sm"></i>
+                            <input type="text" id="client-search-input" onkeyup="filterClientCatalog()" placeholder="Buscar helados, ferretería, doctor, jardín, forrajes..." class="w-full pl-10 pr-4 py-2 bg-gray-100 hover:bg-gray-50 focus:bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+                        </div>
+                        <select id="colonia-filter" onchange="filterClientCatalog()" class="bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="all">📍 Todas las colonias</option>
+                            <option value="San Juan Ixtayopan">San Juan Ixtayopan</option>
+                            <option value="Peña Alta">Peña Alta</option>
+                            <option value="Quiahuatla">Quiahuatla</option>
+                            <option value="Cerrillos III">Cerrillos III</option>
+                            <option value="San Antonio Tecómitl">San Antonio Tecómitl</option>
+                            <option value="Santiago Tulyehualco">Santiago Tulyehualco</option>
+                        </select>
+                    </div>
+
+                    <!-- BOTONES DE ACCIÓN -->
+                    <div class="order-2 md:order-3 flex items-center gap-2">
+                        <button onclick="startTour()" title="Ver guía de uso" class="p-2.5 bg-gray-100 hover:bg-emerald-50 text-gray-600 hover:text-emerald-700 rounded-xl transition border border-gray-200 text-xs font-bold">
+                            <i class="fa-solid fa-circle-question text-base"></i>
+                        </button>
+                        <button id="tour-cart-btn" onclick="openCartDrawer()" class="relative p-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl transition flex items-center gap-2 border border-emerald-200 font-semibold text-xs sm:text-sm">
+                            <i class="fa-solid fa-cart-shopping text-base"></i>
+                            <span class="hidden sm:inline">Carrito</span>
+                            <span id="cart-badge-count" class="bg-emerald-600 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
+                        </button>
+                        <button id="header-register-btn" onclick="handleRegisterOrAddressClick()" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-plus" id="header-register-icon"></i>
+                            <span id="header-register-label">Crear Cuenta</span>
+                        </button>
+                        <button id="tour-account-btn" onclick="handleAccountButtonClick()" class="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs sm:text-sm font-semibold transition shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-user"></i>
+                            <span id="header-account-label" class="hidden sm:inline">Iniciar Sesión</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- HERO BANNER -->
+        <section class="bg-gradient-to-r from-emerald-900 via-teal-800 to-slate-900 text-white relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14 relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="max-w-2xl text-center md:text-left">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/20 border border-emerald-400/30 rounded-full text-emerald-200 text-xs font-semibold mb-4">
+                        <i class="fa-solid fa-location-dot text-amber-400"></i> Alcaldía Tláhuac, Ciudad de México
+                    </span>
+                    <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                        Apoya el comercio local y <span class="text-amber-400">descubre Tláhuac</span>
+                    </h1>
+                    <p class="mt-3 text-emerald-100 text-sm sm:text-base max-w-xl">
+                        Encuentra neverías artesanales, ferreterías, consultorios médicos, forrajes, purificadoras y jardines de eventos en San Juan Ixtayopan, Tecómitl, Tulyehualco y más.
+                    </p>
+                    <div class="mt-6 flex flex-wrap justify-center md:justify-start gap-3">
+                        <a href="#negocios-seccion" class="px-5 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow-lg transition transform hover:-translate-y-0.5 text-xs sm:text-sm">
+                            <i class="fa-solid fa-compass mr-2"></i> Explorar Negocios
+                        </a>
+                        <button onclick="openRegisterAccountModal()" class="px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl shadow-lg transition transform hover:-translate-y-0.5 text-xs sm:text-sm">
+                            <i class="fa-solid fa-user-plus mr-2"></i> Crear Cuenta y Ver Cercanos
+                        </button>
+                        <button id="tour-register-store-btn" onclick="openStoreRegistrationFlow()" class="px-5 py-3 bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold rounded-xl backdrop-blur-sm transition text-xs sm:text-sm">
+                            <i class="fa-solid fa-plus-circle mr-2"></i> Registrar Mi Tienda
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TARJETA RESUMEN DE COBERTURA -->
+                <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-5 w-full max-w-xs space-y-3 shadow-xl">
+                    <div class="flex items-center justify-between border-b border-white/15 pb-2.5">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">Cobertura Activa</span>
+                        <span class="bg-emerald-500 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-full">EN VIVO</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-slate-900/40 rounded-2xl p-3">
+                            <span id="hero-stores-count" class="text-2xl font-black text-amber-400 block">25</span>
+                            <span class="text-[11px] text-emerald-100">Negocios Activos</span>
+                        </div>
+                        <div class="bg-slate-900/40 rounded-2xl p-3">
+                            <span id="hero-products-count" class="text-2xl font-black text-emerald-300 block">250+</span>
+                            <span class="text-[11px] text-emerald-100">Productos y Servicios</span>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-emerald-100/90 text-center">
+                        <i class="fa-solid fa-shield-check text-amber-400 mr-1"></i> Todos los negocios son verificados antes de publicarse.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTENEDOR PRINCIPAL -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10 flex-1 w-full">
+
+            <!-- RECOMENDACIÓN PERSONALIZADA POR DIRECCIÓN DEL USUARIO -->
+            <section id="nearby-best-section"></section>
+
+            <!-- CATEGORÍAS Y FILTROS -->
+            <section id="tour-categories-sec" class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Explora por Categoría</h2>
+                        <p class="text-xs text-gray-500">Filtra comercios por giro, horario abierto o cercanía a tu hogar</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="inline-flex items-center gap-2 bg-white border border-gray-200 px-3 py-2 rounded-xl text-xs font-semibold text-gray-700 cursor-pointer shadow-sm hover:bg-gray-50">
+                            <input type="checkbox" id="filter-open-now" onchange="filterClientCatalog()" class="rounded text-emerald-600 focus:ring-emerald-500">
+                            <span>🟢 Abierto Ahora</span>
+                        </label>
+                        <select id="sort-select" onchange="filterClientCatalog()" class="bg-white border border-gray-200 text-xs font-semibold text-gray-700 py-2 px-3 rounded-xl shadow-sm focus:outline-none">
+                            <option value="rating">Mejor Calificados (1-10 ⭐)</option>
+                            <option value="nearby">Más Cercanos a Mi Dirección 📍</option>
+                            <option value="name">Nombre (A-Z)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- PÍLDORAS DE CATEGORÍAS -->
+                <div id="category-pills" class="flex gap-2.5 overflow-x-auto pb-2 custom-scrollbar">
+                    <button onclick="selectCategory('all')" data-cat="all" class="cat-pill active px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm transition">
+                        Todos los Giros
+                    </button>
+                    <button onclick="selectCategory('Heladerías y Postres')" data-cat="Heladerías y Postres" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        🍨 Heladerías y Postres
+                    </button>
+                    <button onclick="selectCategory('Comida y Antojitos')" data-cat="Comida y Antojitos" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        🌮 Comida y Antojitos
+                    </button>
+                    <button onclick="selectCategory('Ferretería y Tlapalería')" data-cat="Ferretería y Tlapalería" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        🛠️ Ferretería y Tlapalería
+                    </button>
+                    <button onclick="selectCategory('Salud y Bienestar')" data-cat="Salud y Bienestar" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        🩺 Salud y Consultorios
+                    </button>
+                    <button onclick="selectCategory('Salones y Jardines de Eventos')" data-cat="Salones y Jardines de Eventos" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        🎪 Jardines de Eventos
+                    </button>
+                    <button onclick="selectCategory('Purificadoras de Agua')" data-cat="Purificadoras de Agua" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        💧 Purificadoras
+                    </button>
+                    <button onclick="selectCategory('Forrajes y Agropecuaria')" data-cat="Forrajes y Agropecuaria" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        🌾 Forrajes y Semillas
+                    </button>
+                    <button onclick="selectCategory('Ropa y Regalos')" data-cat="Ropa y Regalos" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition">
+                        🎁 Ropa y Regalos
+                    </button>
+                </div>
+            </section>
+
+            <!-- DIRECTORIO DE ESTABLECIMIENTOS APROBADOS -->
+            <section id="negocios-seccion" class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-shop text-emerald-600"></i> Negocios Registrados en Tláhuac
+                        <span id="stores-count-badge" class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+                    </h2>
+                </div>
+                <div id="stores-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Renderizado dinámicamente por JS -->
+                </div>
+            </section>
+
+            <!-- CATÁLOGO DESTACADO Y COMPARADOR DE PRODUCTOS -->
+            <section id="tour-products-sec" class="space-y-4 pt-6 border-t border-gray-200">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-tags text-amber-500"></i> Catálogo de Productos y Servicios
+                        </h2>
+                        <p class="text-xs text-gray-500">Cada negocio cuenta con 10 productos disponibles. Selecciona hasta 3 para comparar precios.</p>
+                    </div>
+                    <button onclick="openCompareModal()" id="compare-bar-btn" class="hidden px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold rounded-xl text-xs shadow transition items-center gap-2">
+                        <i class="fa-solid fa-scale-balanced"></i> Comparar (<span id="compare-count">0</span>)
+                    </button>
+                </div>
+
+                <div id="popular-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                    <!-- Renderizado dinámicamente por JS -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- PIE DE PÁGINA -->
+        <footer class="bg-slate-950 text-slate-400 border-t border-slate-800 mt-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
+                <div class="space-y-2">
+                    <div class="flex items-center gap-2 text-white font-extrabold text-base">
+                        <i class="fa-solid fa-store text-emerald-500"></i> Descubre Tláhuac
+                    </div>
+                    <p class="leading-relaxed">
+                        Directorio comercial digital y marketplace local de la Alcaldía Tláhuac, Ciudad de México. Conectando vecinos con negocios de barrio.
+                    </p>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="text-white font-bold uppercase tracking-wider">Navegación Rápida</h4>
+                    <ul class="space-y-1.5">
+                        <li><a href="#negocios-seccion" class="hover:text-emerald-400 transition">Directorio de Comercios</a></li>
+                        <li><a href="#tour-products-sec" class="hover:text-emerald-400 transition">Catálogo de Productos</a></li>
+                        <li><button onclick="openRegisterAccountModal()" class="hover:text-emerald-400 transition">Crear Cuenta de Cliente</button></li>
+                        <li><button onclick="startTour()" class="hover:text-emerald-400 transition">Guía de uso interactiva</button></li>
+                    </ul>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="text-white font-bold uppercase tracking-wider">Gestión Comercial</h4>
+                    <ul class="space-y-1.5">
+                        <li><button onclick="openStoreRegistrationFlow()" class="hover:text-amber-400 transition">Registrar mi establecimiento</button></li>
+                        <li><button onclick="openLoginModal('store')" class="hover:text-emerald-400 transition">Portal de Comercios (Admin Tienda)</button></li>
+                        <li><button onclick="openLoginModal('admin')" class="hover:text-emerald-400 transition">Administración General (Superusuario)</button></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-slate-900 py-4 text-center text-[11px] text-slate-500">
+                © 2026 Descubre Tláhuac — Impulsando la economía local de Tláhuac, CDMX.
+            </div>
+        </footer>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 2: ADMINISTRADOR DE TIENDA (PANEL PRIVADO) -->
+    <!-- ========================================================================= -->
+    <div id="view-store" class="hidden flex-1 flex flex-col bg-slate-100">
+        <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-store"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-sm sm:text-base block leading-tight">Panel de Administración de Tienda</span>
+                        <span class="text-[11px] text-emerald-400">Gestión privada de catálogo, pedidos y reputación</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="admin-store-selector" onchange="renderStoreAdminDashboard()" class="bg-slate-800 border border-slate-700 text-white text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none">
+                        <!-- Opciones llenadas por JS -->
+                    </select>
+                    <button onclick="logoutToPublic()" class="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i> Salir al Portal Público
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 w-full">
+            <!-- KPIS DE LA TIENDA -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <span class="text-xs text-gray-500 font-semibold">Productos Activos</span>
+                    <p id="store-kpi-products" class="text-2xl font-black text-slate-900 mt-1">10</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <span class="text-xs text-gray-500 font-semibold">Ventas Totales</span>
+                    <p id="store-kpi-sales" class="text-2xl font-black text-emerald-600 mt-1">$4,850</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <span class="text-xs text-gray-500 font-semibold">Pedidos Recibidos</span>
+                    <p id="store-kpi-orders" class="text-2xl font-black text-amber-600 mt-1">12</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <span class="text-xs text-gray-500 font-semibold">Calificación (1-10)</span>
+                    <p id="store-kpi-rating" class="text-2xl font-black text-indigo-600 mt-1">9.5 ⭐</p>
+                </div>
+            </div>
+
+            <!-- GRÁFICA Y PEDIDOS -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm">
+                    <h3 class="font-extrabold text-sm text-slate-900 mb-3">Ingresos Semanales del Establecimiento</h3>
+                    <div class="h-56">
+                        <canvas id="storeSalesChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm flex flex-col">
+                    <h3 class="font-extrabold text-sm text-slate-900 mb-3">Pedidos Recibidos</h3>
+                    <div id="store-orders-list" class="space-y-2.5 overflow-y-auto max-h-56 custom-scrollbar text-xs">
+                        <!-- Llenado por JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- GESTIÓN CRUD DE PRODUCTOS Y SERVICIOS -->
+            <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-extrabold text-base text-slate-900">Catálogo de Productos y Servicios (CRUD)</h3>
+                        <p class="text-xs text-gray-500">Agrega, edita o elimina los artículos visibles en tu ficha pública</p>
+                    </div>
+                    <button onclick="openProductFormModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Nuevo Producto / Servicio
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-gray-200 text-gray-500 uppercase text-[11px]">
+                                <th class="py-2.5 px-3">Producto</th>
+                                <th class="py-2.5 px-3">Tipo</th>
+                                <th class="py-2.5 px-3">Precio</th>
+                                <th class="py-2.5 px-3">Estado</th>
+                                <th class="py-2.5 px-3 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="store-products-tbody" class="divide-y divide-gray-100">
+                            <!-- Llenado por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- RESEÑAS Y RESPUESTAS PÚBLICAS -->
+            <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3">
+                <h3 class="font-extrabold text-base text-slate-900">Opiniones de Clientes (Responder Públicamente)</h3>
+                <div id="store-admin-reviews-list" class="space-y-3 text-xs">
+                    <!-- Llenado por JS -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VISTA 3: ADMINISTRADOR GENERAL (SUPERUSUARIO) -->
+    <!-- ========================================================================= -->
+    <div id="view-admin" class="hidden flex-1 flex flex-col bg-slate-100">
+        <header class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-sm sm:text-base block leading-tight">Superusuario • Administración General</span>
+                        <span class="text-[11px] text-amber-400">Moderación de tiendas, métricas globales y auditoría</span>
+                    </div>
+                </div>
+                <button onclick="logoutToPublic()" class="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Cerrar Sesión
+                </button>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 w-full">
+            <!-- KPIS GLOBALES -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <span class="text-xs text-gray-500 font-semibold">Total Establecimientos</span>
+                    <p id="super-kpi-total" class="text-2xl font-black text-slate-900 mt-1">26</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-amber-50/40 shadow-sm">
+                    <span class="text-xs text-amber-800 font-semibold">Pendientes de Aprobación</span>
+                    <p id="super-kpi-pending" class="text-2xl font-black text-amber-600 mt-1">1</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <span class="text-xs text-gray-500 font-semibold">Productos Publicados</span>
+                    <p id="super-kpi-products" class="text-2xl font-black text-emerald-600 mt-1">260</p>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm">
+                    <span class="text-xs text-gray-500 font-semibold">Ingresos Globales</span>
+                    <p class="text-2xl font-black text-indigo-600 mt-1">$84,320</p>
+                </div>
+            </div>
+
+            <!-- BANDEJA DE SOLICITUDES PENDIENTES -->
+            <div class="bg-white p-5 rounded-3xl border border-amber-200 shadow-sm space-y-3">
+                <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clock text-amber-500"></i> Solicitudes de Nuevos Establecimientos
+                </h3>
+                <div id="pending-stores-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <!-- Llenado por JS -->
+                </div>
+            </div>
+
+            <!-- GRÁFICAS ESTADÍSTICAS GLOBALES -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm">
+                    <h3 class="font-extrabold text-sm text-slate-900 mb-3">Comercios por Colonia / Pueblo</h3>
+                    <div class="h-56">
+                        <canvas id="adminColoniaChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm">
+                    <h3 class="font-extrabold text-sm text-slate-900 mb-3">Distribución por Categoría Comercial</h3>
+                    <div class="h-56">
+                        <canvas id="adminCategoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUPERVISIÓN DE TODAS LAS TIENDAS Y BITÁCORA -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3">
+                    <h3 class="font-extrabold text-base text-slate-900">Control General de Establecimientos</h3>
+                    <div class="overflow-x-auto max-h-80 custom-scrollbar">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="border-b border-gray-200 text-gray-500 uppercase text-[11px]">
+                                    <th class="py-2 px-3">Negocio</th>
+                                    <th class="py-2 px-3">Colonia</th>
+                                    <th class="py-2 px-3">Estado</th>
+                                    <th class="py-2 px-3 text-right">Control</th>
+                                </tr>
+                            </thead>
+                            <tbody id="super-stores-tbody" class="divide-y divide-gray-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-3xl border border-gray-200 shadow-sm space-y-3">
+                    <h3 class="font-extrabold text-base text-slate-900">Bitácora de Auditoría</h3>
+                    <div id="audit-logs-list" class="space-y-2 text-xs max-h-80 overflow-y-auto custom-scrollbar"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: FICHA DETALLADA DEL NEGOCIO (CATÁLOGO, INFO Y RESEÑAS 1-10) -->
+    <!-- ========================================================================= -->
+    <div id="store-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-gray-200 my-auto animate-modal">
+            <div id="store-modal-header" class="relative h-44 sm:h-52 bg-slate-900">
+                <img id="modal-store-cover" src="" alt="Portada" class="w-full h-full object-cover opacity-60">
+                <button onclick="closeStoreDetailModal()" class="absolute top-4 right-4 bg-slate-950/70 hover:bg-slate-950 text-white w-9 h-9 rounded-full flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="absolute bottom-4 left-4 right-4 flex items-end gap-4 text-white">
+                    <img id="modal-store-logo" src="" alt="Logo" class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-white shadow-lg bg-white">
+                    <div class="min-w-0 flex-1">
+                        <span id="modal-store-cat" class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-600 px-2.5 py-0.5 rounded-full">Categoría</span>
+                        <h3 id="modal-store-name" class="text-xl sm:text-2xl font-extrabold truncate mt-1">Nombre del Negocio</h3>
+                        <p id="modal-store-address" class="text-xs text-gray-200 truncate"><i class="fa-solid fa-location-dot text-amber-400 mr-1"></i> Dirección</p>
+                    </div>
+                    <div class="bg-amber-400 text-slate-950 px-3 py-1.5 rounded-2xl font-black text-sm shrink-0 shadow">
+                        ⭐ <span id="modal-store-rating">9.5</span>/10
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-TABS -->
+            <div class="flex border-b border-gray-200 bg-gray-50 px-4 sm:px-6 text-xs font-bold">
+                <button onclick="switchStoreModalTab('catalog')" id="stab-catalog" class="py-3.5 px-4 border-b-2 border-emerald-600 text-emerald-700">
+                    Catálogo (10 productos)
+                </button>
+                <button onclick="switchStoreModalTab('info')" id="stab-info" class="py-3.5 px-4 border-b-2 border-transparent text-gray-500 hover:text-gray-800">
+                    Horarios y Contacto
+                </button>
+                <button onclick="switchStoreModalTab('reviews')" id="stab-reviews" class="py-3.5 px-4 border-b-2 border-transparent text-gray-500 hover:text-gray-800">
+                    Reseñas (<span id="modal-reviews-count">0</span>)
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-6 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                <!-- TAB CATÁLOGO -->
+                <div id="scontent-catalog" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+
+                <!-- TAB INFO -->
+                <div id="scontent-info" class="hidden space-y-4 text-xs">
+                    <p id="modal-store-desc" class="text-gray-700 leading-relaxed text-sm"></p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-200">
+                        <div>
+                            <span class="font-bold text-gray-500 block">Horario de Atención</span>
+                            <span id="modal-store-hours" class="font-extrabold text-slate-900 text-sm"></span>
+                        </div>
+                        <div>
+                            <span class="font-bold text-gray-500 block">Teléfono / Contacto</span>
+                            <span id="modal-store-phone" class="font-extrabold text-emerald-700 text-sm"></span>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <span class="font-bold text-gray-500 block">Ubicación en Tláhuac</span>
+                            <span id="modal-store-full-loc" class="font-semibold text-gray-800"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB RESEÑAS -->
+                <div id="scontent-reviews" class="hidden space-y-5 text-xs">
+                    <form onsubmit="submitNewReview(event)" class="bg-emerald-50/70 border border-emerald-200 p-4 rounded-2xl space-y-3">
+                        <h4 class="font-extrabold text-slate-900">Califica este establecimiento (1 a 10 estrellas)</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="font-bold text-gray-700 block mb-1">Puntuación (1-10)</label>
+                                <select id="new-review-stars" class="w-full border border-gray-300 rounded-xl p-2 bg-white font-bold">
+                                    <option value="10">10 ⭐ - Excelente</option>
+                                    <option value="9" selected>9 ⭐ - Muy bueno</option>
+                                    <option value="8">8 ⭐ - Bueno</option>
+                                    <option value="7">7 ⭐ - Aceptable</option>
+                                    <option value="6">6 ⭐ - Regular</option>
+                                    <option value="5">5 ⭐ - Mejorable</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="font-bold text-gray-700 block mb-1">Comentario</label>
+                                <input type="text" id="new-review-comment" required placeholder="Comparte tu experiencia con los vecinos de Tláhuac..." class="w-full border border-gray-300 rounded-xl p-2">
+                            </div>
+                        </div>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">
+                            Publicar Reseña Verificada
+                        </button>
+                    </form>
+                    <div id="modal-reviews-list" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- DRAWER: CARRITO MULTI-TIENDA (SEPARA PEDIDOS POR ESTABLECIMIENTO) -->
+    <!-- ========================================================================= -->
+    <div id="cart-drawer" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col justify-between">
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-cart-shopping text-emerald-400 text-lg"></i>
+                    <div>
+                        <h3 class="font-extrabold text-base">Tu Carrito Multi-Tienda</h3>
+                        <p class="text-[11px] text-slate-400">Separamos automáticamente tus pedidos por comercio</p>
+                    </div>
+                </div>
+                <button onclick="closeCartDrawer()" class="text-gray-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar text-xs"></div>
+
+            <div class="p-5 border-t border-gray-200 bg-gray-50 space-y-3 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="font-semibold text-gray-600">Método de entrega:</span>
+                    <select id="cart-delivery-method" class="border border-gray-300 rounded-xl px-2.5 py-1.5 bg-white font-bold">
+                        <option value="Recoger en tienda">🏪 Recoger en tienda</option>
+                        <option value="Envío a domicilio local">🛵 Envío local en Tláhuac</option>
+                    </select>
+                </div>
+                <div class="flex items-center justify-between text-base font-extrabold text-slate-900 pt-1">
+                    <span>Total a Pagar:</span>
+                    <span id="cart-total-price" class="text-emerald-600">$0.00</span>
+                </div>
+                <button onclick="checkoutMultiStoreCart()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-lg transition">
+                    Confirmar Compra y Separar Pedidos
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: COMPARADOR DE PRODUCTOS -->
+    <!-- ========================================================================= -->
+    <div id="compare-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full overflow-hidden border border-gray-200 my-auto animate-modal">
+            <div class="bg-amber-500 p-4 text-slate-950 flex items-center justify-between">
+                <h3 class="font-extrabold text-base"><i class="fa-solid fa-scale-balanced mr-2"></i> Comparador de Productos Locales</h3>
+                <button onclick="closeCompareModal()" class="p-1 hover:bg-black/10 rounded-full"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="compare-table-container" class="p-5 overflow-x-auto text-xs"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: CUENTA DE CLIENTE Y REGISTRO DE TIENDA -->
+    <!-- ========================================================================= -->
+    <div id="account-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-200 my-auto animate-modal">
+            <div class="bg-slate-900 p-5 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-extrabold text-base">Mi Cuenta en Descubre Tláhuac</h3>
+                    <p id="account-modal-email" class="text-xs text-emerald-400">cliente@tlahuac.mx</p>
+                </div>
+                <button onclick="closeAccountModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="flex border-b border-gray-200 bg-gray-50 px-5 text-xs font-bold">
+                <button onclick="switchAccountTab('orders')" id="atab-orders" class="py-3 px-4 border-b-2 border-emerald-600 text-emerald-700">Mis Compras y Pedidos</button>
+                <button onclick="switchAccountTab('register-store')" id="atab-register-store" class="py-3 px-4 border-b-2 border-transparent text-gray-500">Registrar Mi Negocio</button>
+            </div>
+            <div class="p-5 max-h-[65vh] overflow-y-auto custom-scrollbar text-xs">
+                <div id="acontent-orders" class="space-y-3"></div>
+                <form id="acontent-register-store" onsubmit="submitStoreRegistration(event)" class="hidden space-y-3">
+                    <div class="bg-amber-50 border border-amber-200 p-3 rounded-xl text-amber-900">
+                        <i class="fa-solid fa-circle-info mr-1"></i> Tu solicitud pasará a revisión del Administrador General antes de publicarse.
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-bold block mb-1">Nombre Comercial *</label>
+                            <input type="text" id="new-store-name" required placeholder="Ej. Panadería La Espiga de Tláhuac" class="w-full border border-gray-300 rounded-xl p-2.5">
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Categoría *</label>
+                            <select id="new-store-cat" class="w-full border border-gray-300 rounded-xl p-2.5 bg-white">
+                                <option value="Comida y Antojitos">Comida y Antojitos</option>
+                                <option value="Heladerías y Postres">Heladerías y Postres</option>
+                                <option value="Ferretería y Tlapalería">Ferretería y Tlapalería</option>
+                                <option value="Salud y Bienestar">Salud y Bienestar</option>
+                                <option value="Salones y Jardines de Eventos">Salones y Jardines de Eventos</option>
+                                <option value="Purificadoras de Agua">Purificadoras de Agua</option>
+                                <option value="Forrajes y Agropecuaria">Forrajes y Agropecuaria</option>
+                                <option value="Ropa y Regalos">Ropa y Regalos</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="font-bold block mb-1">Pueblo / Colonia *</label>
+                            <select id="new-store-colonia" class="w-full border border-gray-300 rounded-xl p-2.5 bg-white">
+                                <option value="San Juan Ixtayopan">San Juan Ixtayopan</option>
+                                <option value="Peña Alta">Peña Alta</option>
+                                <option value="Quiahuatla">Quiahuatla</option>
+                                <option value="Cerrillos III">Cerrillos III</option>
+                                <option value="San Antonio Tecómitl">San Antonio Tecómitl</option>
+                                <option value="Santiago Tulyehualco">Santiago Tulyehualco</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="font-bold block mb-1">Teléfono *</label>
+                            <input type="text" id="new-store-phone" required placeholder="55 5848 9900" class="w-full border border-gray-300 rounded-xl p-2.5">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">Dirección Exacta *</label>
+                        <input type="text" id="new-store-address" required placeholder="Calle, número y referencias" class="w-full border border-gray-300 rounded-xl p-2.5">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">Descripción *</label>
+                        <textarea id="new-store-desc" required rows="2" placeholder="Describe tus productos o servicios..." class="w-full border border-gray-300 rounded-xl p-2.5"></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl">
+                        Enviar Solicitud de Registro
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL: CRUD PRODUCTO EN ADMIN DE TIENDA -->
+    <!-- ========================================================================= -->
+    <div id="product-crud-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200 animate-modal">
+            <div class="bg-slate-900 p-4 text-white flex items-center justify-between">
+                <h3 id="crud-modal-title" class="font-extrabold text-sm">Agregar Producto / Servicio</h3>
+                <button onclick="closeProductFormModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveStoreProduct(event)" class="p-5 space-y-3 text-xs">
+                <input type="hidden" id="crud-prod-id">
+                <div>
+                    <label class="font-bold block mb-1">Nombre *</label>
+                    <input type="text" id="crud-prod-name" required class="w-full border border-gray-300 rounded-xl p-2.5">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="font-bold block mb-1">Precio (MXN) *</label>
+                        <input type="number" id="crud-prod-price" required min="1" step="0.5" class="w-full border border-gray-300 rounded-xl p-2.5">
+                    </div>
+                    <div>
+                        <label class="font-bold block mb-1">Tipo *</label>
+                        <select id="crud-prod-type" class="w-full border border-gray-300 rounded-xl p-2.5 bg-white">
+                            <option value="Producto">Producto</option>
+                            <option value="Servicio">Servicio</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="font-bold block mb-1">Descripción *</label>
+                    <textarea id="crud-prod-desc" required rows="2" class="w-full border border-gray-300 rounded-xl p-2.5"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl">
+                    Guardar en Catálogo
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- JAVASCRIPT DE LA PLATAFORMA COMPLETA -->
+    <!-- ========================================================================= -->
+    <script>
+        // -------------------------------------------------------------------------
+        // 1. BASE DE DATOS DE LOS 26 ESTABLECIMIENTOS REALES DE TUS MAPAS DE TLÁHUAC
+        // -------------------------------------------------------------------------
+        const FALLBACK_IMG = "https://placehold.co/600x400/065f46/ffffff?text=Descubre+Tlahuac";
+
+        let stores = [
+            { id: 1, name: "helatito", category: "Heladerías y Postres", colonia: "San Juan Ixtayopan", address: "Camino Real a Tetelco, San Juan Ixtayopan, Tláhuac", phone: "55 5848 1101", hours: "Lun-Dom 12:00 - 22:00", openNow: true, rating: 9.2, status: "aprobado", desc: "Helados artesanales de fruta natural y malteadas especiales en San Juan Ixtayopan.", logo: "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1501443762994-82bd5dace89a?auto=format&fit=crop&w=900&q=80" },
+            { id: 2, name: "Nevería Ashley", category: "Heladerías y Postres", colonia: "San Antonio Tecómitl", address: "Avenida Morelos #80, San Antonio Tecómitl, Tláhuac", phone: "55 5847 2210", hours: "Lun-Dom 11:00 - 21:00", openNow: true, rating: 9.8, status: "aprobado", desc: "Nieves tradicionales de garrafa, chamoyadas y postres fríos preparados al momento.", logo: "https://images.unsplash.com/photo-1576506295286-5cda18df43e7?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?auto=format&fit=crop&w=900&q=80" },
+            { id: 3, name: "Nieves y Helados Malce", category: "Heladerías y Postres", colonia: "San Juan Ixtayopan", address: "Camino Real a Tetelco 12, El Llano, San Juan Ixtayopan", phone: "55 5848 3304", hours: "Mar-Dom 12:00 - 20:30", openNow: true, rating: 9.6, status: "aprobado", desc: "Nieves típicas de sabores mexicanos, conos crujientes y paletas de crema.", logo: "https://images.unsplash.com/photo-1505394033641-40c6ad1178d7?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=900&q=80" },
+            { id: 4, name: "Ferretería y Tlapalería \"EL GUARDIÁN\"", category: "Ferretería y Tlapalería", colonia: "Peña Alta", address: "Educación Tecnológica 13, Peña Alta, Tláhuac", phone: "55 5848 4412", hours: "Lun-Sáb 09:00 - 19:00", openNow: true, rating: 9.1, status: "aprobado", desc: "Surtido completo en herramienta eléctrica, plomería, pinturas y material eléctrico.", logo: "https://images.unsplash.com/photo-1581147036324-c17ac41dfa6c?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=80" },
+            { id: 5, name: "Tlapalería, Ferretería Y Tornillería Maranatha", category: "Ferretería y Tlapalería", colonia: "Peña Alta", address: "Educación Tecnológica 3 Pro, Peña Alta, Tláhuac", phone: "55 5848 5575", hours: "Lun-Sáb 08:00 - 18:30", openNow: true, rating: 8.4, status: "aprobado", desc: "Especialistas en tornillería industrial y automotriz, herrajes y artículos de tlapalería.", logo: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=900&q=80" },
+            { id: 6, name: "Boutique \"Cholo Shop\"", category: "Ropa y Regalos", colonia: "San Juan Ixtayopan", address: "Av. Norte del Comercio, Barrio San Agustín, San Juan Ixtayopan", phone: "55 5848 6618", hours: "Lun-Sáb 10:30 - 20:00", openNow: true, rating: 9.0, status: "aprobado", desc: "Moda urbana, gorras, calzado casual y accesorios para toda la familia.", logo: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=900&q=80" },
+            { id: 7, name: "Restaurante Que Rre Pario!", category: "Comida y Antojitos", colonia: "San Juan Ixtayopan", address: "Av. Sur del Comercio frente a Parroquia de San Juan Bautista", phone: "55 5848 7721", hours: "Mar-Dom 13:00 - 22:00", openNow: true, rating: 9.4, status: "aprobado", desc: "Cortes, parrilladas, hamburguesas al carbón y comida tradicional mexicana.", logo: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=900&q=80" },
+            { id: 8, name: "\"EL CAPI\" antojitos y snack", category: "Comida y Antojitos", colonia: "San Juan Ixtayopan", address: "Calle Álvaro Obregón y Del Maestro, San Juan Ixtayopan", phone: "55 5848 8820", hours: "Mié-Dom 16:00 - 23:00", openNow: true, rating: 9.3, status: "aprobado", desc: "Alitas, papas gajo, quesadillas fritas, esquites preparados y snacks vespertinos.", logo: "https://images.unsplash.com/photo-1561758033-d89a9ad46330?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=900&q=80" },
+            { id: 9, name: "Taqueria Lula. & Cocina El Chorrito", category: "Comida y Antojitos", colonia: "San Juan Ixtayopan", address: "Juan Escutia y Emiliano Zapata, San Juan Ixtayopan", phone: "55 5848 9912", hours: "Lun-Dom 09:00 - 22:30", openNow: true, rating: 9.5, status: "aprobado", desc: "Comida corrida casera por la tarde y tacos de suadero, pastor y bistec por la noche.", logo: "https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=900&q=80" },
+            { id: 10, name: "Tienda de Regalos Karen & La Consentida", category: "Ropa y Regalos", colonia: "San Juan Ixtayopan", address: "Calle Álvaro Obregón, Barrio La Asunción, San Juan Ixtayopan", phone: "55 5848 1045", hours: "Lun-Sáb 09:30 - 20:30", openNow: true, rating: 9.1, status: "aprobado", desc: "Detalles personalizados, peluches, envolturas, papelería y abarrotes de conveniencia.", logo: "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=900&q=80" },
+            { id: 11, name: "Instapura - Purificadora Quiahuatla", category: "Purificadoras de Agua", colonia: "Quiahuatla", address: "Nueva Cataluña 121, Quiahuatla, Tláhuac", phone: "55 4169 6375", hours: "Lun-Sáb 08:00 - 19:00", openNow: true, rating: 9.2, status: "aprobado", desc: "Agua purificada baja en sales con lavado y desinfección automatizada de garrafones.", logo: "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=900&q=80" },
+            { id: 12, name: "Planta Purificadora Agua Inmaculada", category: "Purificadoras de Agua", colonia: "Cerrillos III", address: "Calle Cuauhtémoc 53, Cerrillos III, Tláhuac", phone: "55 1209 2482", hours: "Lun-Sáb 08:00 - 18:30", openNow: true, rating: 9.0, status: "aprobado", desc: "Llenado de garrafones de 20L, agua alcalina y entrega a domicilio en Cerrillos y alrededores.", logo: "https://images.unsplash.com/photo-1559839914-17aae19cec71?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1564419320461-6870880221ad?auto=format&fit=crop&w=900&q=80" },
+            { id: 13, name: "Nieves Don Diego & Nivetta", category: "Heladerías y Postres", colonia: "Santiago Tulyehualco", address: "Av. de la Monera, Santiago Tulyehualco, Tláhuac", phone: "55 5842 1980", hours: "Lun-Dom 11:00 - 21:00", openNow: true, rating: 9.7, status: "aprobado", desc: "Tradición nevera de Tulyehualco: nieve de amaranto, pétalos de rosa, elote y piñón.", logo: "https://images.unsplash.com/photo-1567206563064-6f60f40a2b57?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1534706936160-d5ee67737249?auto=format&fit=crop&w=900&q=80" },
+            { id: 14, name: "Ferreteria San Juan", category: "Ferretería y Tlapalería", colonia: "San Juan Ixtayopan", address: "Camino Real a Tetelco esq. San Juan, San Juan Ixtayopan", phone: "55 5848 7011", hours: "Lun-Sáb 08:30 - 18:00", openNow: false, rating: 8.8, status: "pendiente", desc: "Materiales de construcción ligero, cemento, varilla, tubería PVC y herramientas.", logo: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1513467535987-fd81bc7d62f8?auto=format&fit=crop&w=900&q=80" },
+            { id: 15, name: "Forraje y Semillas Lupita", category: "Forrajes y Agropecuaria", colonia: "San Juan Ixtayopan", address: "Camino Real a Tetelco (junto a La Pelota), San Juan Ixtayopan", phone: "55 5848 3190", hours: "Lun-Sáb 08:00 - 18:30", openNow: true, rating: 9.4, status: "aprobado", desc: "Alimento balanceado para mascotas, aves y ganado, maíz quebrado, alfalfa y semillas.", logo: "https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80" },
+            { id: 16, name: "GPA Farmacias y consultorio", category: "Salud y Bienestar", colonia: "San Juan Ixtayopan", address: "Camino Real a Tetelco, San Juan Ixtayopan", phone: "55 5848 4500", hours: "Lun-Dom 08:00 - 22:00", openNow: true, rating: 9.3, status: "aprobado", desc: "Medicamentos de patente y genéricos, toma de presión, glucosa y consulta médica general.", logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=900&q=80" },
+            { id: 17, name: "Centro Podologico GOM & Podólogo Quirofísico", category: "Salud y Bienestar", colonia: "San Juan Ixtayopan", address: "Av. Sur del Comercio, San Juan Ixtayopan", phone: "55 5848 5120", hours: "Lun-Sáb 09:30 - 19:00", openNow: true, rating: 9.5, status: "aprobado", desc: "Atención especializada en salud del pie, quiropodia clínica, pie diabético y masaje.", logo: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=900&q=80" },
+            { id: 18, name: "Clínica DR. JVC & Atención Médica Integral", category: "Salud y Bienestar", colonia: "San Juan Ixtayopan", address: "Av. Sur del Comercio y Emiliano Zapata, San Juan Ixtayopan", phone: "55 5848 6230", hours: "Lun-Dom 08:30 - 21:00", openNow: true, rating: 9.4, status: "aprobado", desc: "Consultas médicas integrales, curaciones, nebulizaciones y certificados médicos escolares.", logo: "https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=900&q=80" },
+            { id: 19, name: "Consultorio Dr. Carlos Medina Marín & Dr. Bryan Vazquez", category: "Salud y Bienestar", colonia: "San Juan Ixtayopan", address: "Av. Norte del Comercio y Av. Sur del Comercio, San Juan Ixtayopan", phone: "55 5848 7340", hours: "Lun-Sáb 09:00 - 20:00", openNow: true, rating: 9.2, status: "aprobado", desc: "Atención médica familiar, control de enfermedades crónicas y seguimiento preventivo.", logo: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=900&q=80" },
+            { id: 20, name: "Consultorio San Juan", category: "Salud y Bienestar", colonia: "San Juan Ixtayopan", address: "Av. Sur del Comercio (zona centro), San Juan Ixtayopan", phone: "55 5848 8450", hours: "Lun-Dom 09:00 - 21:00", openNow: true, rating: 9.0, status: "aprobado", desc: "Servicio médico de primer contacto, aplicación de inyecciones y sueros vitaminados.", logo: "https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1519494080410-f9aa76cb4283?auto=format&fit=crop&w=900&q=80" },
+            { id: 21, name: "Jardín Los Laureles", category: "Salones y Jardines de Eventos", colonia: "San Juan Ixtayopan", address: "Primera Cda. de la Era s/n, San Juan Ixtayopan", phone: "55 5848 9100", hours: "Lun-Dom 07:00 - 23:00", openNow: true, rating: 8.9, status: "aprobado", desc: "Bonito jardín arbolado con carpa, mobiliario e iluminación ideal para bodas y XV años.", logo: "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=900&q=80" },
+            { id: 22, name: "Jardín de Eventos (Av. Norte del Comercio)", category: "Salones y Jardines de Eventos", colonia: "San Juan Ixtayopan", address: "Av. Norte del Comercio 60, San Juan Ixtayopan", phone: "55 5848 9200", hours: "Lun-Dom 10:00 - 23:00", openNow: true, rating: 9.1, status: "aprobado", desc: "Salón y jardín de eventos con pista de baile iluminada, banquete y estacionamiento.", logo: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=900&q=80" },
+            { id: 23, name: "Jardín de Eventos Camino Real", category: "Salones y Jardines de Eventos", colonia: "San Juan Ixtayopan", address: "Camino Real a Tetelco esq. La Barranca, San Juan Ixtayopan", phone: "55 5848 9300", hours: "Lun-Dom 10:00 - 22:00", openNow: true, rating: 9.0, status: "aprobado", desc: "Amplias áreas verdes y juegos infantiles para fiestas familiares, bautizos y comuniones.", logo: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1478146896981-b80fe463b330?auto=format&fit=crop&w=900&q=80" },
+            { id: 24, name: "Jardín de Fiestas MAVYS", category: "Salones y Jardines de Eventos", colonia: "San Juan Ixtayopan", address: "Barrio La Conchita, San Juan Ixtayopan", phone: "55 5848 9400", hours: "Lun-Dom 10:00 - 22:00", openNow: true, rating: 8.8, status: "aprobado", desc: "Espacio acogedor en La Conchita con paquetes todo incluido para celebraciones.", logo: "https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1505236858219-8359eb29e329?auto=format&fit=crop&w=900&q=80" },
+            { id: 25, name: "La Magdalena (Jardín Campestre)", category: "Salones y Jardines de Eventos", colonia: "San Juan Ixtayopan", address: "Calle Magdalena y Río Amecameca, Barrio La Asunción", phone: "55 5848 9500", hours: "Lun-Dom 09:00 - 23:00", openNow: true, rating: 9.5, status: "aprobado", desc: "Jardín campestre rodeado de naturaleza junto a la zona ecológica de San Juan Ixtayopan.", logo: "https://images.unsplash.com/photo-1469371670807-013ccf25f16a?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1510076857177-7470076d4098?auto=format&fit=crop&w=900&q=80" },
+            { id: 26, name: "Seven. Agencia de Espectáculos & Jardín La Lupita", category: "Salones y Jardines de Eventos", colonia: "San Juan Ixtayopan", address: "Ignacio Aldama, Barrio La Lupita, San Juan Ixtayopan", phone: "55 5848 9600", hours: "Lun-Dom 10:00 - 22:00", openNow: true, rating: 9.3, status: "aprobado", desc: "Renta de jardín, audio profesional, iluminación robótica, DJ y grupos musicales en vivo.", logo: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=200&q=80", cover: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=80" }
+        ];
+
+        // -------------------------------------------------------------------------
+        // 2. GENERADOR DE 10 PRODUCTOS/SERVICIOS POR CADA NEGOCIO (260 EN TOTAL)
+        // -------------------------------------------------------------------------
+        const categoryTemplates = {
+            "Heladerías y Postres": [
+                { n: "Vaso Mediano Helado Natural (2 Bolas)", p: 45, t: "Producto", d: "Elaborado con fruta de temporada 100% natural." },
+                { n: "Litro de Nieve Artesanal para Llevar", p: 115, t: "Producto", d: "Envase térmico con hasta 2 sabores a elegir." },
+                { n: "Malteada Especial con Crema Batida", p: 68, t: "Producto", d: "Vaso grande de 16 oz con topping de chocolate o fresa." },
+                { n: "Banana Split Clásico", p: 85, t: "Producto", d: "Tres bolas de helado, plátano fresco, nuez y cereza." },
+                { n: "Chamoyada de Mango con Tamarindo", p: 55, t: "Producto", d: "Nieve de mango, chamoy artesanal, miguelito y banderilla." },
+                { n: "Cono Waffle Crujiente Doble", p: 50, t: "Producto", d: "Barquillo recién horneado con dos bolas de helado." },
+                { n: "Paleta Cremosa Rellena", p: 32, t: "Producto", d: "Paleta artesanal de cajeta, nuez o queso con zarzamora." },
+                { n: "Medio Litro de Nieve de Garrafa", p: 65, t: "Producto", d: "Ideal para compartir en familia." },
+                { n: "Fresas con Crema y Helado", p: 72, t: "Producto", d: "Fresas frescas picadas con crema dulce de la casa." },
+                { n: "Paquete Fiesta (3 Litros de Nieve)", p: 310, t: "Servicio", d: "Incluye vasos, cucharas y 3 sabores tradicionales." }
+            ],
+            "Comida y Antojitos": [
+                { n: "Orden de 4 Tacos Surtidos", p: 68, t: "Producto", d: "Pastor, suadero o bistec con cilantro, cebolla y salsas." },
+                { n: "Hamburguesa Especial al Carbón con Papas", p: 110, t: "Producto", d: "Carne de res 180g, queso gouda, tocino y papas francesas." },
+                { n: "Orden de 10 Alitas BBQ o Búfalo", p: 125, t: "Producto", d: "Acompañadas de bastones de apio y aderezo ranch." },
+                { n: "Comida Corrida Completa del Día", p: 85, t: "Producto", d: "Sopa, arroz, guisado a elegir, agua fresca y tortillas." },
+                { n: "Quesadilla Frita Gigante de Chicharrón", p: 42, t: "Producto", d: "Masa azul recién hecha con crema, queso y salsa verde." },
+                { n: "Alambre Especial para 2 Personas", p: 165, t: "Producto", d: "Bistec, pimiento, cebolla, tocino y queso gratinado." },
+                { n: "Papas Gajo Sazonadas con Queso", p: 60, t: "Producto", d: "Porción generosa con aderezo chipotle de la casa." },
+                { n: "Gringa de Pastor con Piña", p: 55, t: "Producto", d: "Doble tortilla de harina, queso fundido y carne al pastor." },
+                { n: "Agua Fresca Natural (1 Litro)", p: 35, t: "Producto", d: "Horchata, jamaica o limón con chía." },
+                { n: "Charola de Antojitos para Reunión", p: 380, t: "Servicio", d: "Surtido de 20 piezas entre sopes, quesadillas y flautas." }
+            ],
+            "Ferretería y Tlapalería": [
+                { n: "Taladro Percutor 1/2\" 650W", p: 890, t: "Producto", d: "Velocidad variable reversible para concreto, madera y metal." },
+                { n: "Juego de Desarmadores Magnéticos (8 Pzas)", p: 215, t: "Producto", d: "Punta plana y cruz con mango ergonómico antiderrapante." },
+                { n: "Pintura Vinílica Lavable Blanca (4 Litros)", p: 340, t: "Producto", d: "Alto rendimiento y cubrimiento para interiores y exteriores." },
+                { n: "Llave Mezcladora Cromada para Fregadero", p: 420, t: "Producto", d: "Cuello flexible con cartucho cerámico de alta duración." },
+                { n: "Surtido de 100 Tornillos y Taquetes", p: 85, t: "Producto", d: "Medidas estándar de 1/4\" y 5/16\" galvanizados." },
+                { n: "Martillo de Uña Curva 16 oz", p: 145, t: "Producto", d: "Cabeza de acero forjado y mango de fibra de vidrio." },
+                { n: "Cinta Métrica Profesional 5 Metros", p: 95, t: "Producto", d: "Carcasa resistente a impactos con freno automático." },
+                { n: "Extension Eléctrica Uso Rudo 10 Metros", p: 260, t: "Producto", d: "Calibre 14 AWG ideal para herramientas eléctricas." },
+                { n: "Impermeabilizante Fibratado 5 Años (4L)", p: 390, t: "Producto", d: "Protección térmica y contra filtraciones de lluvia." },
+                { n: "Asesoría y Corte de Material a Medida", p: 50, t: "Servicio", d: "Corte de tubo galvanizado, PVC o cable eléctrico." }
+            ],
+            "Salud y Bienestar": [
+                { n: "Consulta Médica General", p: 120, t: "Servicio", d: "Valoración clínica completa, receta y seguimiento." },
+                { n: "Toma de Presión Arterial y Glucosa Capilar", p: 65, t: "Servicio", d: "Medición rápida con equipo digital calibrado." },
+                { n: "Servicio de Quiropodia y Podología Clínica", p: 280, t: "Servicio", d: "Corte correcto de uñas, limpieza de callosidades y asepsia." },
+                { n: "Certificado Médico Escolar o Laboral", p: 100, t: "Servicio", d: "Incluye exploración física y sello oficial." },
+                { n: "Aplicación de Inyección Intramuscular", p: 45, t: "Servicio", d: "Con receta médica y material estéril desechable." },
+                { n: "Botiquín Familiar de Primeros Auxilios", p: 240, t: "Producto", d: "Gasas, antiséptico, vendas, termómetro y curitas." },
+                { n: "Multivitamínico y Complejo B (30 Cápsulas)", p: 165, t: "Producto", d: "Suplemento diario para energía y sistema inmune." },
+                { n: "Termómetro Digital Infrarrojo", p: 320, t: "Producto", d: "Lectura sin contacto en 1 segundo con alarma de fiebre." },
+                { n: "Crema Antimicótica e Hidratante Podológica", p: 145, t: "Producto", d: "Fórmula dermatológica para el cuidado diario del pie." },
+                { n: "Sesión de Nebulización Respiratoria", p: 130, t: "Servicio", d: "Terapia respiratoria supervisada por personal médico." }
+            ],
+            "Salones y Jardines de Eventos": [
+                { n: "Renta de Jardín por 6 Horas (Hasta 80 Personas)", p: 4500, t: "Servicio", d: "Incluye áreas verdes, sanitarios, cocina y estacionamiento." },
+                { n: "Paquete Mesas Redondas y Sillas (10 Personas)", p: 420, t: "Servicio", d: "Incluye mantelería blanca, cubre mantel y montaje." },
+                { n: "Carpa Estructural Elegante 6x12 Metros", p: 2200, t: "Servicio", d: "Lona impermeable con iluminación cálida colgante." },
+                { n: "Servicio de Audio, Luces y DJ (5 Horas)", p: 3200, t: "Servicio", d: "Equipo profesional, micrófonos inalámbricos y música versátil." },
+                { n: "Banquete Mexicano a 3 Tiempos (Por Persona)", p: 195, t: "Servicio", d: "Entrada, plato fuerte, guarnición, tortillas y aguas frescas." },
+                { n: "Inflable Infantil Gigante por Evento", p: 950, t: "Servicio", d: "Instalación segura y supervisión durante toda la fiesta." },
+                { n: "Arreglo Floral de Centro de Mesa Natural", p: 240, t: "Producto", d: "Base de cristal con flores frescas de temporada." },
+                { n: "Servicio de Meseros (1 Mesero por 5 Horas)", p: 550, t: "Servicio", d: "Personal uniformado para atención en mesa y barra." },
+                { n: "Pista de Baile Iluminada LED", p: 2800, t: "Servicio", d: "Módulos acrílicos sincronizados con la música." },
+                { n: "Paquete Celebración Todo Incluido (100 Invitados)", p: 14500, t: "Servicio", d: "Jardín, carpa, mobiliario, banquete, DJ y personal." }
+            ],
+            "Purificadoras de Agua": [
+                { n: "Llenado de Garrafón 20 Litros (Agua Purificada)", p: 14, t: "Producto", d: "Proceso de ósmosis inversa, luz UV y ozono." },
+                { n: "Garrafón Nuevo Lleno de 20 Litros", p: 95, t: "Producto", d: "Envase grado alimenticio con asa ergonómica y sello." },
+                { n: "Llenado de Garrafón 20L Agua Alcalina", p: 22, t: "Producto", d: "pH balanceado 8.5 enriquecido con minerales esenciales." },
+                { n: "Llenado de Medio Garrafón (10 Litros)", p: 10, t: "Producto", d: "Práctico y ligero para oficinas o departamentos." },
+                { n: "Paquete 24 Botellas Agua Natural 500 ml", p: 110, t: "Producto", d: "Ideal para eventos, escuelas o negocios." },
+                { n: "Entrega a Domicilio (2 Garrafones de 20L)", p: 36, t: "Servicio", d: "Reparto rápido en colonias cercanas de Tláhuac." },
+                { n: "Dispensador Manual Bomba para Garrafón", p: 75, t: "Producto", d: "Fácil instalación sin derrames para hogar u oficina." },
+                { n: "Base Metálica Reforzada para Garrafón", p: 160, t: "Producto", d: "Incluye columpio dispensador abatible." },
+                { n: "Bono Prepago 10 Llenados de 20 Litros", p: 125, t: "Servicio", d: "Ahorra en tus recargas mensuales en sucursal." },
+                { n: "Lavado y Sanitización Profunda de Garrafón", p: 8, t: "Servicio", d: "Cepillado interno y externo con solución grado alimenticio." }
+            ],
+            "Forrajes y Agropecuaria": [
+                { n: "Bulto Croquetas Adulto Perro (20 kg)", p: 485, t: "Producto", d: "22% proteína balanceada con vitaminas y minerales." },
+                { n: "Maíz Quebrado Limpio (Saco 5 kg)", p: 58, t: "Producto", d: "Grano seleccionado para aves de corral y traspatio." },
+                { n: "Alimento Iniciador para Pollo (5 kg)", p: 72, t: "Producto", d: "Fórmula nutritiva de alta digestibilidad." },
+                { n: "Paca de Alfalfa Achicalada Fresca", p: 135, t: "Producto", d: "Forraje verde seco para conejos, caballos y borregos." },
+                { n: "Mezcla de Semillas para Aves Canoras (2 kg)", p: 64, t: "Producto", d: "Alpiste, mijo rojo, girasol y avena descascarada." },
+                { n: "Croquetas para Gato Adulto (3 kg)", p: 145, t: "Producto", d: "Con taurina y control de bolas de pelo." },
+                { n: "Salvado de Trigo Fresco (5 kg)", p: 52, t: "Producto", d: "Complemento rico en fibra para ganado y granja." },
+                { n: "Bebedero Automático para Aves (4 Litros)", p: 85, t: "Producto", d: "Plástico resistente de fácil limpieza." },
+                { n: "Semilla de Girasol Rayada (2 kg)", p: 68, t: "Producto", d: "Semilla natural limpia para loros y pericos." },
+                { n: "Entrega de Bultos a Domicilio en San Juan", p: 30, t: "Servicio", d: "Flete local rápido para pedidos de 2 o más bultos." }
+            ],
+            "Ropa y Regalos": [
+                { n: "Sudadera Urbana con Capucha Unisex", p: 380, t: "Producto", d: "Algodón afelpado suave en varios colores y tallas." },
+                { n: "Gorra Snapback Bordada Edición Local", p: 195, t: "Producto", d: "Visera plana ajustable de alta calidad." },
+                { n: "Playera Estampada 100% Algodón", p: 165, t: "Producto", d: "Corte cómodo con estampado resistente al lavado." },
+                { n: "Oso de Peluche Mediano con Moño", p: 240, t: "Producto", d: "Suave al tacto, regalo ideal para toda ocasión." },
+                { n: "Taza Personalizada con Foto o Frase", p: 95, t: "Producto", d: "Cerámica de 11 oz sublimada a todo color." },
+                { n: "Caja de Regalo Sorpresa con Dulces", p: 185, t: "Producto", d: "Decorada con listón, tarjeta dedicatoria y chocolates." },
+                { n: "Mochila Casual Escolar / Urbana", p: 340, t: "Producto", d: "Compartimento acolchado para laptop y cierres reforzados." },
+                { n: "Set de Accesorios y Pulseras Artesanales", p: 110, t: "Producto", d: "Diseños combinables hechos a mano." },
+                { n: "Bolsa de Regalo Grande + Papel China", p: 35, t: "Producto", d: "Variedad de diseños infantiles, cumpleaños y aniversario." },
+                { n: "Servicio de Envoltura Premium de Regalos", p: 45, t: "Servicio", d: "Moño artesanal, papel metálico y tarjeta personalizada." }
+            ]
+        };
+
+        // Construir los 260 productos (10 por cada tienda)
+        let products = [];
+        let prodAutoId = 101;
+        stores.forEach(store => {
+            const templates = categoryTemplates[store.category] || categoryTemplates["Comida y Antojitos"];
+            templates.forEach((tpl, idx) => {
+                products.push({
+                    id: prodAutoId++,
+                    storeId: store.id,
+                    name: `${tpl.n}`,
+                    price: tpl.p + (store.id % 3) * 2, // Ligera variación realista entre tiendas para comparar
+                    type: tpl.t,
+                    description: `${tpl.d} Disponible en ${store.name} (${store.colonia}).`,
+                    image: idx % 2 === 0 ? store.logo : store.cover
+                });
+            });
+        });
+
+        let reviews = [
+            { id: 1, storeId: 1, user: "Mariana G.", stars: 10, date: "Hace 2 días", comment: "Los helados tienen muy buen sabor, me gustó que llevan fruta natural.", reply: "¡Muchas gracias Mariana! Te esperamos pronto en Camino Real." },
+            { id: 2, storeId: 2, user: "Carlos R.", stars: 10, date: "Hace 4 días", comment: "Excelente atención en Tecómitl, la nieve de limón y mango son mis favoritas.", reply: "" },
+            { id: 3, storeId: 4, user: "Ing. Roberto M.", stars: 9, date: "Hace 1 semana", comment: "Tienen de todo en ferretería y te atienden súper rápido en Peña Alta.", reply: "Gracias por tu preferencia, estamos a tus órdenes." },
+            { id: 4, storeId: 7, user: "Fernanda L.", stars: 9, date: "Hace 3 días", comment: "Muy buen ambiente frente a la parroquia de San Juan Bautista y porciones bien servidas.", reply: "" },
+            { id: 5, storeId: 15, user: "Don José T.", stars: 10, date: "Hace 5 días", comment: "Siempre encuentro alimento fresco para mis animales y excelente precio en maíz.", reply: "" },
+            { id: 6, storeId: 21, user: "Patricia S.", stars: 9, date: "Hace 2 semanas", comment: "Bonito jardín donde puedes tener un agradable festejo en San Juan Ixtayopan.", reply: "¡Fue un gusto recibir su evento en Jardín Los Laureles!" }
+        ];
+
+        let clientOrders = [
+            { id: "PED-8401", storeName: "helatito", date: "05 Dic 2026", items: "2x Vaso Mediano Helado Natural", total: 94, status: "Entregado" },
+            { id: "PED-8419", storeName: "Forraje y Semillas Lupita", date: "07 Dic 2026", items: "1x Bulto Croquetas Adulto Perro (20 kg)", total: 485, status: "Preparado" }
+        ];
+
+        let auditLogs = [
+            { time: "Hoy 18:10", action: "Verificación de catálogo (260 productos activos)" },
+            { time: "Hoy 16:45", action: "Solicitud recibida: Ferreteria San Juan (Pendiente)" },
+            { time: "Ayer 14:20", action: "Aprobación de Forraje y Semillas Lupita" }
+        ];
+
+        // Estado global
+        let selectedCategory = "all";
+        let cart = [];
+        let compareList = [];
+        let currentModalStoreId = null;
+        let currentUser = null;
+        let storeChartInstance = null;
+        let coloniaChartInstance = null;
+        let categoryChartInstance = null;
+
+        // -------------------------------------------------------------------------
+        // 3. INICIALIZACIÓN AL CARGAR LA PÁGINA
+        // -------------------------------------------------------------------------
+        window.onload = function() {
+            restoreSavedClientSession();
+            renderNearbyBestStores();
+            renderClientStores();
+            renderPopularProducts();
+            updateCartUI();
+            populateAdminStoreSelector();
+            renderStoreAdminDashboard();
+            renderSuperAdminView();
+
+            if (window.location.hash === '#tienda') {
+                openLoginModal('store');
+            } else if (window.location.hash === '#admin') {
+                openLoginModal('admin');
+            } else if (!localStorage.getItem('descubre_tlahuac_guide_v1')) {
+                setTimeout(startTour, 600);
+            }
+        };
+
+        // -------------------------------------------------------------------------
+        // 4. NOTIFICACIONES TOAST (SIN ALERT NI CONFIRM)
+        // -------------------------------------------------------------------------
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-red-600 text-white border-red-700',
+                warning: 'bg-amber-500 text-slate-950 border-amber-600',
+                info: 'bg-slate-900 text-white border-slate-800'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2.5 pointer-events-auto animate-modal`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // -------------------------------------------------------------------------
+        // 5. GUÍA INTERACTIVA PASO A PASO (PRIMER USO Y BAJO DEMANDA)
+        // -------------------------------------------------------------------------
+        const tourSteps = [
+            { target: null, title: "¡Bienvenido a Descubre Tláhuac!", desc: "Esta guía rápida te mostrará cómo explorar negocios locales, comparar precios y ver los mejores comercios cerca de tu domicilio." },
+            { target: "tour-search-box", title: "1. Buscador y Filtro por Pueblo", desc: "Escribe cualquier producto o servicio y filtra por colonia (San Juan Ixtayopan, Peña Alta, Tecómitl, Tulyehualco, etc.)." },
+            { target: "header-register-btn", title: "2. Crea tu Cuenta con Dirección", desc: "Registra tu dirección en Tláhuac para que calculemos automáticamente los mejores negocios más cercanos a tu casa." },
+            { target: "tour-categories-sec", title: "3. Categorías y Horario en Vivo", desc: "Filtra por giro comercial, revisa qué locales están abiertos ahora y ordena por calificación o cercanía." },
+            { target: "negocios-seccion", title: "4. Fichas de Negocios y Reseñas", desc: "Haz clic en 'Ver Ficha' en cualquier tarjeta para ver sus 10 productos, horarios, teléfono y opiniones de 1 a 10 estrellas." },
+            { target: "tour-products-sec", title: "5. Catálogo y Comparador", desc: "Agrega productos al carrito o marca 'Comparar' en hasta 3 artículos para comparar precios entre tiendas." },
+            { target: "tour-cart-btn", title: "6. Carrito Multi-Tienda", desc: "Si agregas productos de distintas tiendas, el carrito separa automáticamente cada pedido por establecimiento." },
+            { target: "tour-register-store-btn", title: "7. Registra tu Comercio", desc: "¿Tienes un negocio en Tláhuac? Envía tu solicitud aquí para aparecer en el directorio tras la aprobación." }
+        ];
+        let currentTourIndex = 0;
+
+        function startTour() {
+            currentTourIndex = 0;
+            document.getElementById('tour-backdrop').classList.remove('hidden');
+            document.getElementById('tour-popover').classList.remove('hidden');
+            renderTourStep();
+        }
+
+        function renderTourStep() {
+            document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+            const step = tourSteps[currentTourIndex];
+            const popover = document.getElementById('tour-popover');
+
+            document.getElementById('tour-step-badge').innerText = `Paso ${currentTourIndex + 1} de ${tourSteps.length}`;
+            document.getElementById('tour-title').innerText = step.title;
+            document.getElementById('tour-desc').innerText = step.desc;
+            document.getElementById('tour-prev-btn').style.visibility = currentTourIndex === 0 ? 'hidden' : 'visible';
+            document.getElementById('tour-next-btn').innerText = currentTourIndex === tourSteps.length - 1 ? '¡Comenzar a explorar!' : 'Siguiente →';
+
+            if (step.target) {
+                const targetEl = document.getElementById(step.target);
+                if (targetEl) {
+                    targetEl.classList.add('tour-highlight');
+                    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    const rect = targetEl.getBoundingClientRect();
+                    const topPos = Math.min(window.innerHeight - 230, Math.max(20, rect.bottom + 14));
+                    const leftPos = Math.min(window.innerWidth - 360, Math.max(16, rect.left));
+                    popover.style.top = `${topPos}px`;
+                    popover.style.left = `${leftPos}px`;
+                    popover.style.transform = 'none';
+                    return;
+                }
+            }
+            popover.style.top = '50%';
+            popover.style.left = '50%';
+            popover.style.transform = 'translate(-50%, -50%)';
+        }
+
+        function nextTourStep() {
+            if (currentTourIndex < tourSteps.length - 1) {
+                currentTourIndex++;
+                renderTourStep();
+            } else {
+                endTour();
+            }
+        }
+
+        function prevTourStep() {
+            if (currentTourIndex > 0) {
+                currentTourIndex--;
+                renderTourStep();
+            }
+        }
+
+        function endTour() {
+            document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+            document.getElementById('tour-backdrop').classList.add('hidden');
+            document.getElementById('tour-popover').classList.add('hidden');
+            localStorage.setItem('descubre_tlahuac_guide_v1', 'done');
+        }
+
+        // -------------------------------------------------------------------------
+        // 6. CREACIÓN DE CUENTA CON DIRECCIÓN Y MOTOR DE CERCANÍA EN TLÁHUAC
+        // -------------------------------------------------------------------------
+        const storeCoordinates = {
+            1: { lat: 19.2315, lng: -98.9982 }, 2: { lat: 19.2185, lng: -98.9895 }, 3: { lat: 19.2348, lng: -98.9990 },
+            4: { lat: 19.2262, lng: -98.9962 }, 5: { lat: 19.2260, lng: -98.9958 }, 6: { lat: 19.2368, lng: -98.9988 },
+            7: { lat: 19.2342, lng: -98.9974 }, 8: { lat: 19.2346, lng: -98.9960 }, 9: { lat: 19.2338, lng: -98.9942 },
+            10: { lat: 19.2362, lng: -98.9955 }, 11: { lat: 19.2615, lng: -99.0050 }, 12: { lat: 19.2545, lng: -99.0110 },
+            13: { lat: 19.2565, lng: -99.0145 }, 14: { lat: 19.2385, lng: -99.0005 }, 15: { lat: 19.2318, lng: -98.9988 },
+            16: { lat: 19.2325, lng: -98.9985 }, 17: { lat: 19.2336, lng: -98.9971 }, 18: { lat: 19.2345, lng: -98.9972 },
+            19: { lat: 19.2355, lng: -98.9980 }, 20: { lat: 19.2332, lng: -98.9970 }, 21: { lat: 19.2395, lng: -99.0010 },
+            22: { lat: 19.2398, lng: -98.9992 }, 23: { lat: 19.2360, lng: -98.9998 }, 24: { lat: 19.2310, lng: -98.9995 },
+            25: { lat: 19.2322, lng: -98.9938 }, 26: { lat: 19.2390, lng: -98.9978 }
+        };
+
+        const coloniaBaseCoords = {
+            "San Juan Ixtayopan": { lat: 19.2345, lng: -98.9975 },
+            "Peña Alta": { lat: 19.2263, lng: -98.9960 },
+            "Quiahuatla": { lat: 19.2612, lng: -99.0052 },
+            "Cerrillos III": { lat: 19.2545, lng: -99.0110 },
+            "San Antonio Tecómitl": { lat: 19.2185, lng: -98.9895 },
+            "Santiago Tulyehualco": { lat: 19.2565, lng: -99.0145 },
+            "San Pedro Tláhuac": { lat: 19.2710, lng: -99.0040 },
+            "San Francisco Tlaltenco": { lat: 19.2950, lng: -99.0150 }
+        };
+
+        function geocodeTlahuacAddress(colonia, street = '', reference = '') {
+            const base = coloniaBaseCoords[colonia] || coloniaBaseCoords["San Juan Ixtayopan"];
+            const txt = `${street} ${reference}`.toLowerCase();
+            if (txt.includes('camino real') || txt.includes('tetelco')) return { lat: 19.2335, lng: -98.9990 };
+            if (txt.includes('sur del comercio') || txt.includes('parroquia')) return { lat: 19.2339, lng: -98.9972 };
+            if (txt.includes('norte del comercio') || txt.includes('lupita')) return { lat: 19.2392, lng: -98.9986 };
+            if (txt.includes('educación') || txt.includes('educacion')) return { lat: 19.2261, lng: -98.9960 };
+            if (txt.includes('morelos')) return { lat: 19.2186, lng: -98.9896 };
+            if (txt.includes('cataluña') || txt.includes('cataluna')) return { lat: 19.2614, lng: -99.0051 };
+            return { lat: base.lat, lng: base.lng };
+        }
+
+        function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
+
+        function formatDistance(km) {
+            if (km < 1) return `${Math.max(60, Math.round((km * 1000) / 10) * 10)} m`;
+            return `${km.toFixed(1)} km`;
+        }
+
+        function getStoreDistanceInfo(store) {
+            if (!currentUser || !currentUser.address) return null;
+            const uCoords = currentUser.address.coords || geocodeTlahuacAddress(currentUser.address.colonia, currentUser.address.street, currentUser.address.reference);
+            const sCoords = storeCoordinates[store.id] || coloniaBaseCoords[store.colonia] || { lat: 19.2345, lng: -98.9975 };
+            const distKm = calculateDistanceKm(uCoords.lat, uCoords.lng, sCoords.lat, sCoords.lng);
+            return { distKm, distText: formatDistance(distKm) };
+        }
+
+        function renderNearbyBestStores() {
+            const container = document.getElementById('nearby-best-section');
+            if (!container) return;
+
+            if (!currentUser || currentUser.role !== 'client' || !currentUser.address) {
+                container.innerHTML = `
+                    <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 border border-emerald-200 rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-4 shadow-sm">
+                        <div class="flex items-start sm:items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-xl shrink-0 shadow">
+                                <i class="fa-solid fa-location-crosshairs"></i>
+                            </div>
+                            <div>
+                                <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full mb-1">
+                                    Recomendación Inteligente por Cercanía
+                                </span>
+                                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">¿Quieres ver los mejores negocios cerca de tu casa?</h3>
+                                <p class="text-xs text-gray-600 mt-0.5">Crea tu cuenta e ingresa tu dirección en Tláhuac para mostrarte al instante los comercios mejor calificados a unos pasos de ti.</p>
+                            </div>
+                        </div>
+                        <button onclick="openRegisterAccountModal()" class="w-full md:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl text-xs shadow-md transition whitespace-nowrap flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-user-plus"></i> Crear Cuenta con Mi Dirección
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const topNearby = stores
+                .filter(s => s.status === 'aprobado')
+                .map(s => {
+                    const dist = getStoreDistanceInfo(s);
+                    const bonus = s.colonia === currentUser.address.colonia ? 15 : 0;
+                    const score = (s.rating * 10) + bonus - (dist.distKm * 12);
+                    return { ...s, ...dist, score };
+                })
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 4);
+
+            const addr = currentUser.address;
+            container.innerHTML = `
+                <div class="bg-white border-2 border-emerald-500/30 rounded-3xl p-5 sm:p-6 shadow-md space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="inline-flex items-center gap-1 bg-emerald-600 text-white text-[11px] font-extrabold px-3 py-1 rounded-full shadow-sm">
+                                    <i class="fa-solid fa-location-dot"></i> Cerca de tu domicilio
+                                </span>
+                                <span class="text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                                    ${addr.street}, ${addr.colonia}
+                                </span>
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 pt-1">
+                                Los Mejores Negocios Cerca de Ti, ${currentUser.name.split(' ')[0]}
+                            </h3>
+                            <p class="text-xs text-gray-500">Seleccionados por su cercanía a tu dirección y su calificación de clientes en Tláhuac</p>
+                        </div>
+                        <button onclick="openUserAddressModal()" class="px-3.5 py-2 bg-gray-100 hover:bg-emerald-50 text-gray-800 hover:text-emerald-800 border border-gray-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5 self-start">
+                            <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Cambiar Dirección
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        ${topNearby.map((store, idx) => `
+                            <div class="bg-gradient-to-b from-emerald-50/50 to-white border border-emerald-200/80 rounded-2xl p-4 flex flex-col justify-between hover:shadow-lg transition group">
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full">
+                                            #${idx + 1} Recomendado
+                                        </span>
+                                        <span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+                                            📍 A ${store.distText}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-3 pt-1">
+                                        <img src="${store.logo}" onerror="this.src='${FALLBACK_IMG}'" alt="${store.name}" class="w-12 h-12 rounded-xl object-cover border border-gray-200 shrink-0 bg-white">
+                                        <div class="min-w-0">
+                                            <h4 class="font-extrabold text-slate-900 text-sm truncate group-hover:text-emerald-700 transition">${store.name}</h4>
+                                            <p class="text-[11px] text-gray-500 truncate">${store.category}</p>
+                                            <div class="flex items-center gap-2 mt-0.5">
+                                                <span class="text-xs font-black text-amber-600">⭐ ${store.rating.toFixed(1)}/10</span>
+                                                <span class="text-[10px] ${store.openNow ? 'text-emerald-600 font-bold' : 'text-red-500 font-semibold'}">
+                                                    ${store.openNow ? '● Abierto' : '● Cerrado'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="text-[11px] text-gray-600 line-clamp-2">
+                                        <i class="fa-solid fa-map-pin text-emerald-600 mr-1"></i>${store.address}
+                                    </p>
+                                </div>
+                                <button onclick="openStoreDetailModal(${store.id})" class="mt-3 w-full py-2 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs transition">
+                                    Ver 10 Productos →
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function openRegisterAccountModal() { document.getElementById('register-account-modal').classList.remove('hidden'); }
+        function closeRegisterAccountModal() { document.getElementById('register-account-modal').classList.add('hidden'); }
+        function fillSampleAddress(colonia, street, reference) {
+            document.getElementById('reg-user-colonia').value = colonia;
+            document.getElementById('reg-user-street').value = street;
+            document.getElementById('reg-user-reference').value = reference;
+        }
+
+        function handleCreateAccountSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('reg-user-name').value.trim();
+            const phone = document.getElementById('reg-user-phone').value.trim();
+            const email = document.getElementById('reg-user-email').value.trim();
+            const password = document.getElementById('reg-user-password').value;
+            const colonia = document.getElementById('reg-user-colonia').value;
+            const street = document.getElementById('reg-user-street').value.trim();
+            const reference = document.getElementById('reg-user-reference').value.trim();
+
+            const newUser = {
+                role: 'client', name, phone, email, password,
+                address: { colonia, street, reference, coords: geocodeTlahuacAddress(colonia, street, reference) }
+            };
+
+            const savedUsers = JSON.parse(localStorage.getItem('descubre_tlahuac_users') || '[]');
+            const idx = savedUsers.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+            if (idx >= 0) savedUsers[idx] = newUser; else savedUsers.push(newUser);
+            localStorage.setItem('descubre_tlahuac_users', JSON.stringify(savedUsers));
+            localStorage.setItem('descubre_tlahuac_current_user', JSON.stringify(newUser));
+
+            currentUser = newUser;
+            syncClientAuthUI();
+            closeRegisterAccountModal();
+            document.getElementById('sort-select').value = 'nearby';
+            renderNearbyBestStores();
+            renderClientStores();
+            showToast(`¡Cuenta creada! Calculamos los mejores negocios cerca de ${street}, ${colonia}.`, 'success');
+            document.getElementById('nearby-best-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function openUserAddressModal() {
+            if (!currentUser || !currentUser.address) return;
+            document.getElementById('profile-modal-email-sub').innerText = currentUser.email;
+            document.getElementById('edit-user-name').value = currentUser.name || '';
+            document.getElementById('edit-user-phone').value = currentUser.phone || '';
+            document.getElementById('edit-user-colonia').value = currentUser.address.colonia || 'San Juan Ixtayopan';
+            document.getElementById('edit-user-street').value = currentUser.address.street || '';
+            document.getElementById('edit-user-reference').value = currentUser.address.reference || '';
+            document.getElementById('user-address-modal').classList.remove('hidden');
+        }
+        function closeUserAddressModal() { document.getElementById('user-address-modal').classList.add('hidden'); }
+
+        function handleUpdateAddressSubmit(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const colonia = document.getElementById('edit-user-colonia').value;
+            const street = document.getElementById('edit-user-street').value.trim();
+            const reference = document.getElementById('edit-user-reference').value.trim();
+            currentUser.name = document.getElementById('edit-user-name').value.trim();
+            currentUser.phone = document.getElementById('edit-user-phone').value.trim();
+            currentUser.address = { colonia, street, reference, coords: geocodeTlahuacAddress(colonia, street, reference) };
+            localStorage.setItem('descubre_tlahuac_current_user', JSON.stringify(currentUser));
+            syncClientAuthUI();
+            closeUserAddressModal();
+            renderNearbyBestStores();
+            renderClientStores();
+            showToast(`Dirección actualizada (${colonia}). Negocios cercanos recalculados.`, 'success');
+        }
+
+        function restoreSavedClientSession() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem('descubre_tlahuac_current_user') || 'null');
+                if (parsed && parsed.role === 'client') {
+                    currentUser = parsed;
+                    syncClientAuthUI();
+                }
+            } catch (e) {}
+        }
+
+        function syncClientAuthUI() {
+            const regBtn = document.getElementById('header-register-btn');
+            const regIcon = document.getElementById('header-register-icon');
+            const regLabel = document.getElementById('header-register-label');
+            const accLabel = document.getElementById('header-account-label');
+            if (currentUser && currentUser.role === 'client') {
+                const col = currentUser.address ? currentUser.address.colonia : 'Tláhuac';
+                regBtn.className = 'px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-1.5';
+                regIcon.className = 'fa-solid fa-location-dot text-emerald-600';
+                regLabel.innerText = col;
+                accLabel.innerText = `Hola, ${(currentUser.name || 'Cliente').split(' ')[0]}`;
+            } else {
+                regBtn.className = 'px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-bold transition shadow-sm flex items-center gap-1.5';
+                regIcon.className = 'fa-solid fa-user-plus';
+                regLabel.innerText = 'Crear Cuenta';
+                accLabel.innerText = 'Iniciar Sesión';
+            }
+        }
+
+        // -------------------------------------------------------------------------
+        // 7. AUTENTICACIÓN Y CAMBIO ENTRE VISTAS (CLIENTE / TIENDA / SUPERUSUARIO)
+        // -------------------------------------------------------------------------
+        function handleAccountButtonClick() {
+            if (currentUser && currentUser.role === 'client') openAccountModal('orders');
+            else openLoginModal('client');
+        }
+        function handleRegisterOrAddressClick() {
+            if (currentUser && currentUser.role === 'client') openUserAddressModal();
+            else openRegisterAccountModal();
+        }
+        function openLoginModal(portal = 'client') {
+            document.getElementById('login-portal-type').value = portal;
+            const titles = {
+                client: ['Iniciar Sesión de Cliente', 'Accede a tus pedidos, reseñas y dirección guardada'],
+                store: ['Portal de Comercios', 'Administra tu establecimiento y catálogo'],
+                admin: ['Administración General', 'Panel exclusivo del Superusuario']
+            };
+            document.getElementById('login-modal-title').innerText = titles[portal][0];
+            document.getElementById('login-modal-subtitle').innerText = titles[portal][1];
+            document.getElementById('login-modal').classList.remove('hidden');
+        }
+        function closeLoginModal() { document.getElementById('login-modal').classList.add('hidden'); }
+
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const portal = document.getElementById('login-portal-type').value;
+            const email = document.getElementById('login-email').value.trim();
+
+            if (portal === 'client') {
+                const saved = JSON.parse(localStorage.getItem('descubre_tlahuac_users') || '[]');
+                const found = saved.find(u => u.email.toLowerCase() === email.toLowerCase());
+                currentUser = found ? { ...found, role: 'client' } : {
+                    role: 'client', name: email.split('@')[0], email, phone: '55 5848 0000',
+                    address: { colonia: 'San Juan Ixtayopan', street: 'Av. Sur del Comercio #10', reference: 'Centro', coords: { lat: 19.2342, lng: -98.9974 } }
+                };
+                localStorage.setItem('descubre_tlahuac_current_user', JSON.stringify(currentUser));
+                syncClientAuthUI();
+                closeLoginModal();
+                switchRole('client');
+                renderNearbyBestStores();
+                renderClientStores();
+                showToast(`¡Bienvenido ${currentUser.name}!`, 'success');
+            } else if (portal === 'store') {
+                currentUser = { role: 'store', email };
+                closeLoginModal();
+                window.location.hash = 'tienda';
+                switchRole('store');
+                showToast('Acceso concedido al Panel de Tienda.', 'success');
+            } else {
+                currentUser = { role: 'admin', email };
+                closeLoginModal();
+                window.location.hash = 'admin';
+                switchRole('admin');
+                showToast('Acceso concedido al Panel del Superusuario.', 'success');
+            }
+        }
+
+        function switchRole(role) {
+            document.getElementById('view-client').classList.toggle('hidden', role !== 'client');
+            document.getElementById('view-store').classList.toggle('hidden', role !== 'store');
+            document.getElementById('view-admin').classList.toggle('hidden', role !== 'admin');
+            if (role === 'store') renderStoreAdminDashboard();
+            if (role === 'admin') renderSuperAdminView();
+        }
+
+        function logoutToPublic() {
+            currentUser = null;
+            localStorage.removeItem('descubre_tlahuac_current_user');
+            syncClientAuthUI();
+            closeAccountModal();
+            closeUserAddressModal();
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            switchRole('client');
+            renderNearbyBestStores();
+            renderClientStores();
+            showToast('Sesión cerrada. Volviste al catálogo público.', 'info');
+        }
+
+        // -------------------------------------------------------------------------
+        // 8. RENDERIZADO DEL DIRECTORIO Y CATÁLOGO DE PRODUCTOS
+        // -------------------------------------------------------------------------
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                const active = btn.getAttribute('data-cat') === cat;
+                btn.className = active
+                    ? 'cat-pill active px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm transition'
+                    : 'cat-pill px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-gray-700 border border-gray-200 hover:bg-gray-50 transition';
+            });
+            filterClientCatalog();
+        }
+
+        function resetClientFilters() {
+            selectedCategory = 'all';
+            document.getElementById('client-search-input').value = '';
+            document.getElementById('colonia-filter').value = 'all';
+            document.getElementById('filter-open-now').checked = false;
+            selectCategory('all');
+        }
+
+        function filterClientCatalog() {
+            renderClientStores();
+            renderPopularProducts();
+        }
+
+        function renderClientStores() {
+            const grid = document.getElementById('stores-grid');
+            const query = document.getElementById('client-search-input').value.toLowerCase().trim();
+            const colonia = document.getElementById('colonia-filter').value;
+            const onlyOpen = document.getElementById('filter-open-now').checked;
+            const sortBy = document.getElementById('sort-select').value;
+
+            let list = stores.filter(s => s.status === 'aprobado').map(s => {
+                const dist = getStoreDistanceInfo(s);
+                return { ...s, distKm: dist ? dist.distKm : 999, distText: dist ? dist.distText : null };
+            });
+
+            if (selectedCategory !== 'all') list = list.filter(s => s.category === selectedCategory);
+            if (colonia !== 'all') list = list.filter(s => s.colonia === colonia);
+            if (onlyOpen) list = list.filter(s => s.openNow);
+            if (query) {
+                list = list.filter(s =>
+                    s.name.toLowerCase().includes(query) ||
+                    s.category.toLowerCase().includes(query) ||
+                    s.colonia.toLowerCase().includes(query) ||
+                    products.some(p => p.storeId === s.id && p.name.toLowerCase().includes(query))
+                );
+            }
+
+            if (sortBy === 'nearby' && currentUser && currentUser.address) {
+                list.sort((a, b) => a.distKm - b.distKm);
+            } else if (sortBy === 'name') {
+                list.sort((a, b) => a.name.localeCompare(b.name));
+            } else {
+                list.sort((a, b) => b.rating - a.rating);
+            }
+
+            document.getElementById('stores-count-badge').innerText = list.length;
+            document.getElementById('hero-stores-count').innerText = stores.filter(s => s.status === 'aprobado').length;
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white p-10 rounded-3xl border border-gray-200 text-center text-sm text-gray-500">No se encontraron establecimientos con los filtros seleccionados.</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(store => {
+                const prodCount = products.filter(p => p.storeId === store.id).length;
+                return `
+                    <article class="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-xl transition flex flex-col justify-between group">
+                        <div>
+                            <div class="relative h-40 bg-slate-200 overflow-hidden">
+                                <img src="${store.cover}" onerror="this.src='${FALLBACK_IMG}'" alt="${store.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+                                    <span class="bg-slate-950/80 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full">${store.category}</span>
+                                    <span class="${store.openNow ? 'bg-emerald-500 text-slate-950' : 'bg-red-500 text-white'} text-[10px] font-extrabold px-2.5 py-1 rounded-full">
+                                        ${store.openNow ? '🟢 Abierto' : '🔴 Cerrado'}
+                                    </span>
+                                </div>
+                                <div class="absolute top-3 right-3 bg-amber-400 text-slate-950 font-black text-xs px-2.5 py-1 rounded-xl shadow">
+                                    ⭐ ${store.rating.toFixed(1)}/10
+                                </div>
+                            </div>
+
+                            <div class="p-5 pt-4 relative">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <img src="${store.logo}" onerror="this.src='${FALLBACK_IMG}'" alt="Logo" class="w-12 h-12 rounded-2xl object-cover border-2 border-white shadow -mt-9 bg-white shrink-0">
+                                    <div class="min-w-0">
+                                        <h4 class="font-extrabold text-slate-900 text-base truncate group-hover:text-emerald-700 transition">${store.name}</h4>
+                                        <span class="text-[11px] font-semibold text-emerald-700 block">📍 ${store.colonia}</span>
+                                    </div>
+                                </div>
+                                ${store.distText ? `
+                                    <div class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-2">
+                                        <i class="fa-solid fa-person-walking text-emerald-600"></i> A ${store.distText} de tu dirección
+                                    </div>
+                                ` : ''}
+                                <p class="text-xs text-gray-600 line-clamp-2 leading-relaxed mb-3">${store.desc}</p>
+                                <div class="text-[11px] text-gray-500 space-y-1 border-t border-gray-100 pt-2.5">
+                                    <p class="truncate"><i class="fa-solid fa-map-pin text-emerald-600 w-4"></i> ${store.address}</p>
+                                    <p><i class="fa-regular fa-clock text-emerald-600 w-4"></i> ${store.hours}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-5 pb-5 pt-1 flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1.5 rounded-xl">
+                                📦 ${prodCount} productos
+                            </span>
+                            <button onclick="openStoreDetailModal(${store.id})" class="flex-1 py-2.5 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-xl text-xs transition shadow-sm">
+                                Ver Ficha y Catálogo →
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderPopularProducts() {
+            const grid = document.getElementById('popular-products-grid');
+            const query = document.getElementById('client-search-input').value.toLowerCase().trim();
+            const colonia = document.getElementById('colonia-filter').value;
+
+            const approvedIds = new Set(
+                stores.filter(s =>
+                    s.status === 'aprobado' &&
+                    (selectedCategory === 'all' || s.category === selectedCategory) &&
+                    (colonia === 'all' || s.colonia === colonia)
+                ).map(s => s.id)
+            );
+
+            let filtered = products.filter(p => approvedIds.has(p.storeId));
+            if (query) {
+                filtered = filtered.filter(p => p.name.toLowerCase().includes(query) || p.description.toLowerCase().includes(query));
+            } else {
+                // Mostrar una muestra variada de 16 productos de distintos negocios cuando no hay búsqueda activa
+                filtered = filtered.filter((_, i) => i % 15 === 0).slice(0, 16);
+            }
+
+            grid.innerHTML = filtered.slice(0, 24).map(prod => {
+                const store = stores.find(s => s.id === prod.storeId);
+                const isCompared = compareList.includes(prod.id);
+                return `
+                    <div class="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col justify-between shadow-sm hover:shadow-md transition">
+                        <div>
+                            <div class="relative h-32 rounded-xl overflow-hidden bg-gray-100 mb-3">
+                                <img src="${prod.image}" onerror="this.src='${FALLBACK_IMG}'" alt="${prod.name}" class="w-full h-full object-cover">
+                                <span class="absolute top-2 left-2 bg-white/90 text-slate-900 text-[10px] font-extrabold px-2 py-0.5 rounded-lg shadow-sm">${prod.type}</span>
+                            </div>
+                            <button onclick="openStoreDetailModal(${store.id})" class="text-[11px] font-bold text-emerald-700 hover:underline block truncate text-left">
+                                🏪 ${store.name}
+                            </button>
+                            <h4 class="font-extrabold text-slate-900 text-xs sm:text-sm line-clamp-2 mt-0.5">${prod.name}</h4>
+                            <p class="text-[11px] text-gray-500 line-clamp-2 mt-1">${prod.description}</p>
+                        </div>
+                        <div class="pt-3 mt-3 border-t border-gray-100 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-base font-black text-slate-900">$${prod.price.toFixed(2)}</span>
+                                <button onclick="toggleCompare(${prod.id})" class="text-[11px] font-bold px-2 py-1 rounded-lg border ${isCompared ? 'bg-amber-100 border-amber-400 text-amber-900' : 'border-gray-200 text-gray-600 hover:bg-gray-50'}">
+                                    <i class="fa-solid fa-scale-balanced"></i> ${isCompared ? 'Comparando' : 'Comparar'}
+                                </button>
+                            </div>
+                            <button onclick="addToCart(${prod.id})" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition">
+                                <i class="fa-solid fa-cart-plus mr-1"></i> Agregar al Carrito
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // -------------------------------------------------------------------------
+        // 9. FICHA DETALLADA DEL NEGOCIO Y RESEÑAS (1 A 10 ESTRELLAS)
+        // -------------------------------------------------------------------------
+        function openStoreDetailModal(storeId) {
+            currentModalStoreId = storeId;
+            const store = stores.find(s => s.id === storeId);
+            if (!store) return;
+
+            document.getElementById('modal-store-cover').src = store.cover;
+            document.getElementById('modal-store-logo').src = store.logo;
+            document.getElementById('modal-store-cat').innerText = store.category;
+            document.getElementById('modal-store-name').innerText = store.name;
+            document.getElementById('modal-store-address').innerHTML = `<i class="fa-solid fa-location-dot text-amber-400 mr-1"></i> ${store.address}`;
+            document.getElementById('modal-store-rating').innerText = store.rating.toFixed(1);
+            document.getElementById('modal-store-desc').innerText = store.desc;
+            document.getElementById('modal-store-hours').innerText = store.hours;
+            document.getElementById('modal-store-phone').innerText = store.phone;
+            document.getElementById('modal-store-full-loc').innerText = `${store.address} (${store.colonia}, Alcaldía Tláhuac, CDMX)`;
+
+            const storeProds = products.filter(p => p.storeId === storeId);
+            document.getElementById('stab-catalog').innerText = `Catálogo (${storeProds.length} productos)`;
+            document.getElementById('scontent-catalog').innerHTML = storeProds.map(p => `
+                <div class="border border-gray-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-emerald-300 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <img src="${p.image}" onerror="this.src='${FALLBACK_IMG}'" class="w-14 h-14 rounded-xl object-cover shrink-0 bg-gray-100">
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-bold text-emerald-700 uppercase">${p.type}</span>
+                            <h5 class="font-extrabold text-slate-900 text-xs truncate">${p.name}</h5>
+                            <p class="text-[11px] text-gray-500 line-clamp-1">${p.description}</p>
+                            <span class="font-black text-sm text-slate-900 block mt-0.5">$${p.price.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    <button onclick="addToCart(${p.id})" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shrink-0">
+                        + Agregar
+                    </button>
+                </div>
+            `).join('');
+
+            renderModalReviews(storeId);
+            switchStoreModalTab('catalog');
+            document.getElementById('store-detail-modal').classList.remove('hidden');
+        }
+
+        function closeStoreDetailModal() { document.getElementById('store-detail-modal').classList.add('hidden'); }
+
+        function switchStoreModalTab(tab) {
+            ['catalog', 'info', 'reviews'].forEach(t => {
+                document.getElementById(`scontent-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`stab-${t}`);
+                btn.className = t === tab
+                    ? 'py-3.5 px-4 border-b-2 border-emerald-600 text-emerald-700'
+                    : 'py-3.5 px-4 border-b-2 border-transparent text-gray-500 hover:text-gray-800';
+            });
+        }
+
+        function renderModalReviews(storeId) {
+            const storeRevs = reviews.filter(r => r.storeId === storeId);
+            document.getElementById('modal-reviews-count').innerText = storeRevs.length;
+            const list = document.getElementById('modal-reviews-list');
+            if (storeRevs.length === 0) {
+                list.innerHTML = `<p class="text-gray-500 text-center py-4">Aún no hay reseñas. ¡Sé el primero en calificar este comercio!</p>`;
+                return;
+            }
+            list.innerHTML = storeRevs.map(r => `
+                <div class="bg-gray-50 border border-gray-200 rounded-2xl p-3.5 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-slate-900">${r.user} <span class="text-gray-400 font-normal">• ${r.date}</span></span>
+                        <span class="bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded-lg text-[11px]">⭐ ${r.stars}/10</span>
+                    </div>
+                    <p class="text-gray-700">${r.comment}</p>
+                    ${r.reply ? `<div class="bg-white border-l-4 border-emerald-500 p-2 rounded-r-xl text-[11px] text-gray-600"><strong>Respuesta del negocio:</strong> ${r.reply}</div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function submitNewReview(e) {
+            e.preventDefault();
+            const stars = parseInt(document.getElementById('new-review-stars').value, 10);
+            const comment = document.getElementById('new-review-comment').value.trim();
+            const userName = currentUser && currentUser.name ? currentUser.name : "Vecino Verificado";
+            reviews.unshift({ id: Date.now(), storeId: currentModalStoreId, user: userName, stars, date: "Ahora", comment, reply: "" });
+            document.getElementById('new-review-comment').value = '';
+            renderModalReviews(currentModalStoreId);
+            showToast('¡Gracias! Tu calificación de 1 a 10 estrellas fue publicada.', 'success');
+        }
+
+        // -------------------------------------------------------------------------
+        // 10. CARRITO MULTI-TIENDA Y COMPARADOR
+        // -------------------------------------------------------------------------
+        function addToCart(productId) {
+            const existing = cart.find(i => i.productId === productId);
+            if (existing) existing.qty++;
+            else cart.push({ productId, qty: 1 });
+            updateCartUI();
+            showToast('Producto agregado al carrito.', 'success');
+        }
+
+        function updateCartQty(productId, delta) {
+            const idx = cart.findIndex(i => i.productId === productId);
+            if (idx === -1) return;
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) cart.splice(idx, 1);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const totalItems = cart.reduce((acc, i) => acc + i.qty, 0);
+            document.getElementById('cart-badge-count').innerText = totalItems;
+            const container = document.getElementById('cart-items-container');
+            let grandTotal = 0;
+
+            if (cart.length === 0) {
+                container.innerHTML = `<div class="text-center py-12 text-gray-400"><i class="fa-solid fa-basket-shopping text-4xl mb-2"></i><p>Tu carrito está vacío</p></div>`;
+                document.getElementById('cart-total-price').innerText = '$0.00';
+                return;
+            }
+
+            // Agrupar por establecimiento
+            const grouped = {};
+            cart.forEach(item => {
+                const prod = products.find(p => p.id === item.productId);
+                if (!prod) return;
+                if (!grouped[prod.storeId]) grouped[prod.storeId] = [];
+                grouped[prod.storeId].push({ prod, qty: item.qty });
+                grandTotal += prod.price * item.qty;
+            });
+
+            container.innerHTML = Object.keys(grouped).map(sId => {
+                const store = stores.find(s => s.id === parseInt(sId, 10));
+                const items = grouped[sId];
+                const storeSub = items.reduce((s, it) => s + it.prod.price * it.qty, 0);
+                return `
+                    <div class="border border-emerald-200 rounded-2xl overflow-hidden bg-emerald-50/30">
+                        <div class="bg-emerald-100/80 px-3.5 py-2 flex items-center justify-between font-extrabold text-emerald-950">
+                            <span>🏪 Pedido: ${store.name}</span>
+                            <span>$${storeSub.toFixed(2)}</span>
+                        </div>
+                        <div class="p-3 space-y-2.5 bg-white">
+                            ${items.map(({ prod, qty }) => `
+                                <div class="flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-slate-900 truncate">${prod.name}</p>
+                                        <span class="text-gray-500">$${prod.price.toFixed(2)} c/u</span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button onclick="updateCartQty(${prod.id}, -1)" class="w-6 h-6 rounded-lg bg-gray-100 hover:bg-gray-200 font-bold">-</button>
+                                        <span class="font-extrabold w-5 text-center">${qty}</span>
+                                        <button onclick="updateCartQty(${prod.id}, 1)" class="w-6 h-6 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold">+</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('cart-total-price').innerText = `$${grandTotal.toFixed(2)}`;
+        }
+
+        function openCartDrawer() { document.getElementById('cart-drawer').classList.remove('hidden'); }
+        function closeCartDrawer() { document.getElementById('cart-drawer').classList.add('hidden'); }
+
+        function checkoutMultiStoreCart() {
+            if (cart.length === 0) return showToast('Agrega productos antes de confirmar.', 'warning');
+            const grouped = {};
+            cart.forEach(item => {
+                const prod = products.find(p => p.id === item.productId);
+                if (!grouped[prod.storeId]) grouped[prod.storeId] = [];
+                grouped[prod.storeId].push({ prod, qty: item.qty });
+            });
+
+            const storeIds = Object.keys(grouped);
+            storeIds.forEach(sId => {
+                const store = stores.find(s => s.id === parseInt(sId, 10));
+                const items = grouped[sId];
+                const total = items.reduce((s, it) => s + it.prod.price * it.qty, 0);
+                clientOrders.unshift({
+                    id: `PED-${Math.floor(1000 + Math.random() * 9000)}`,
+                    storeName: store.name,
+                    date: "Hoy",
+                    items: items.map(i => `${i.qty}x ${i.prod.name}`).join(', '),
+                    total,
+                    status: "Pendiente"
+                });
+            });
+
+            cart = [];
+            updateCartUI();
+            closeCartDrawer();
+            showToast(`¡Compra confirmada! Se generaron ${storeIds.length} pedido(s) separados por tienda.`, 'success');
+        }
+
+        function toggleCompare(prodId) {
+            const idx = compareList.indexOf(prodId);
+            if (idx >= 0) compareList.splice(idx, 1);
+            else {
+                if (compareList.length >= 3) return showToast('Puedes comparar hasta 3 productos a la vez.', 'warning');
+                compareList.push(prodId);
+            }
+            const btn = document.getElementById('compare-bar-btn');
+            document.getElementById('compare-count').innerText = compareList.length;
+            btn.classList.toggle('hidden', compareList.length === 0);
+            btn.classList.toggle('inline-flex', compareList.length > 0);
+            renderPopularProducts();
+        }
+
+        function openCompareModal() {
+            const selected = compareList.map(id => products.find(p => p.id === id)).filter(Boolean);
+            document.getElementById('compare-table-container').innerHTML = `
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-200">
+                            <th class="p-2 text-gray-500">Característica</th>
+                            ${selected.map(p => `<th class="p-2 font-extrabold text-slate-900">${p.name}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <tr>
+                            <td class="p-2 font-bold">Establecimiento</td>
+                            ${selected.map(p => `<td class="p-2 text-emerald-700 font-bold">${stores.find(s => s.id === p.storeId)?.name}</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-bold">Colonia</td>
+                            ${selected.map(p => `<td class="p-2">${stores.find(s => s.id === p.storeId)?.colonia}</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-bold">Precio</td>
+                            ${selected.map(p => `<td class="p-2 font-black text-base text-slate-900">$${p.price.toFixed(2)}</td>`).join('')}
+                        </tr>
+                        <tr>
+                            <td class="p-2 font-bold">Acción</td>
+                            ${selected.map(p => `<td class="p-2"><button onclick="addToCart(${p.id}); closeCompareModal();" class="px-3 py-1.5 bg-emerald-600 text-white font-bold rounded-xl">Agregar</button></td>`).join('')}
+                        </tr>
+                    </tbody>
+                </table>
+            `;
+            document.getElementById('compare-modal').classList.remove('hidden');
+        }
+        function closeCompareModal() { document.getElementById('compare-modal').classList.add('hidden'); }
+
+        // -------------------------------------------------------------------------
+        // 11. CUENTA DE CLIENTE Y SOLICITUD DE REGISTRO DE NUEVA TIENDA
+        // -------------------------------------------------------------------------
+        function openAccountModal(tab = 'orders') {
+            if (currentUser) document.getElementById('account-modal-email').innerText = `${currentUser.name || ''} (${currentUser.email})`;
+            renderClientOrdersList();
+            switchAccountTab(tab);
+            document.getElementById('account-modal').classList.remove('hidden');
+        }
+        function closeAccountModal() { document.getElementById('account-modal').classList.add('hidden'); }
+        function openStoreRegistrationFlow() { openAccountModal('register-store'); }
+
+        function switchAccountTab(tab) {
+            document.getElementById('acontent-orders').classList.toggle('hidden', tab !== 'orders');
+            document.getElementById('acontent-register-store').classList.toggle('hidden', tab !== 'register-store');
+            document.getElementById('atab-orders').className = tab === 'orders' ? 'py-3 px-4 border-b-2 border-emerald-600 text-emerald-700' : 'py-3 px-4 border-b-2 border-transparent text-gray-500';
+            document.getElementById('atab-register-store').className = tab === 'register-store' ? 'py-3 px-4 border-b-2 border-emerald-600 text-emerald-700' : 'py-3 px-4 border-b-2 border-transparent text-gray-500';
+        }
+
+        function renderClientOrdersList() {
+            document.getElementById('acontent-orders').innerHTML = clientOrders.map(o => `
+                <div class="border border-gray-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <span class="font-extrabold text-slate-900">${o.id} • 🏪 ${o.storeName}</span>
+                        <p class="text-gray-600 mt-0.5">${o.items}</p>
+                        <span class="text-[11px] text-gray-400">${o.date}</span>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="font-black text-slate-900 block">$${o.total.toFixed(2)}</span>
+                        <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">${o.status}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function submitStoreRegistration(e) {
+            e.preventDefault();
+            const newId = stores.length + 1;
+            const name = document.getElementById('new-store-name').value.trim();
+            const category = document.getElementById('new-store-cat').value;
+            const colonia = document.getElementById('new-store-colonia').value;
+            const phone = document.getElementById('new-store-phone').value.trim();
+            const address = document.getElementById('new-store-address').value.trim();
+            const desc = document.getElementById('new-store-desc').value.trim();
+
+            stores.push({
+                id: newId, name, category, colonia, address, phone,
+                hours: "Lun-Sáb 09:00 - 20:00", openNow: true, rating: 9.0, status: "pendiente", desc,
+                logo: FALLBACK_IMG, cover: FALLBACK_IMG
+            });
+            auditLogs.unshift({ time: "Ahora", action: `Nueva solicitud: ${name} (${colonia})` });
+            e.target.reset();
+            closeAccountModal();
+            renderSuperAdminView();
+            showToast('¡Solicitud enviada! El Superusuario la revisará antes de publicarla.', 'success');
+        }
+
+        // -------------------------------------------------------------------------
+        // 12. PANEL DE ADMINISTRADOR DE TIENDA (CRUD, PEDIDOS, GRÁFICA)
+        // -------------------------------------------------------------------------
+        function populateAdminStoreSelector() {
+            const sel = document.getElementById('admin-store-selector');
+            sel.innerHTML = stores.map(s => `<option value="${s.id}">${s.name} (${s.colonia})</option>`).join('');
+        }
+
+        function renderStoreAdminDashboard() {
+            const storeId = parseInt(document.getElementById('admin-store-selector').value || "1", 10);
+            const store = stores.find(s => s.id === storeId);
+            if (!store) return;
+
+            const storeProds = products.filter(p => p.storeId === storeId);
+            document.getElementById('store-kpi-products').innerText = storeProds.length;
+            document.getElementById('store-kpi-rating').innerText = `${store.rating.toFixed(1)} ⭐`;
+
+            document.getElementById('store-products-tbody').innerHTML = storeProds.map(p => `
+                <tr class="hover:bg-gray-50">
+                    <td class="py-2.5 px-3 font-bold text-slate-900">${p.name}</td>
+                    <td class="py-2.5 px-3">${p.type}</td>
+                    <td class="py-2.5 px-3 font-extrabold text-emerald-700">$${p.price.toFixed(2)}</td>
+                    <td class="py-2.5 px-3"><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold text-[10px]">Activo</span></td>
+                    <td class="py-2.5 px-3 text-right space-x-1">
+                        <button onclick="openProductFormModal(${p.id})" class="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg font-bold">Editar</button>
+                        <button onclick="deleteStoreProduct(${p.id})" class="px-2.5 py-1 bg-red-100 text-red-700 rounded-lg font-bold">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('store-orders-list').innerHTML = clientOrders.slice(0, 5).map((o, idx) => `
+                <div class="p-3 border border-gray-200 rounded-xl flex items-center justify-between gap-2">
+                    <div>
+                        <span class="font-extrabold text-slate-900">${o.id}</span>
+                        <p class="text-gray-500">${o.items}</p>
+                    </div>
+                    <select onchange="clientOrders[${idx}].status = this.value; showToast('Estado actualizado', 'success');" class="border border-gray-300 rounded-lg p-1 font-bold bg-white">
+                        <option ${o.status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                        <option ${o.status === 'Preparado' ? 'selected' : ''}>Preparado</option>
+                        <option ${o.status === 'Entregado' ? 'selected' : ''}>Entregado</option>
+                    </select>
+                </div>
+            `).join('');
+
+            const storeRevs = reviews.filter(r => r.storeId === storeId);
+            document.getElementById('store-admin-reviews-list').innerHTML = storeRevs.length === 0
+                ? `<p class="text-gray-400">Sin reseñas registradas aún para este establecimiento.</p>`
+                : storeRevs.map(r => `
+                    <div class="p-3 border border-gray-200 rounded-2xl space-y-2">
+                        <div class="flex justify-between font-bold"><span>${r.user}</span><span>⭐ ${r.stars}/10</span></div>
+                        <p class="text-gray-700">${r.comment}</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="reply-input-${r.id}" value="${r.reply || ''}" placeholder="Escribir respuesta pública..." class="flex-1 border border-gray-300 rounded-xl px-3 py-1.5">
+                            <button onclick="saveReviewReply(${r.id})" class="px-3 py-1.5 bg-emerald-600 text-white font-bold rounded-xl">Responder</button>
+                        </div>
+                    </div>
+                `).join('');
+
+            const ctx = document.getElementById('storeSalesChart');
+            if (ctx && typeof Chart !== 'undefined') {
+                if (storeChartInstance) storeChartInstance.destroy();
+                storeChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+                        datasets: [{ label: 'Ventas ($ MXN)', data: [520, 680, 590, 740, 920, 1250, 1100], backgroundColor: '#10b981', borderRadius: 8 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                });
+            }
+        }
+
+        function saveReviewReply(revId) {
+            const rev = reviews.find(r => r.id === revId);
+            if (!rev) return;
+            rev.reply = document.getElementById(`reply-input-${revId}`).value.trim();
+            showToast('Respuesta pública guardada.', 'success');
+        }
+
+        function openProductFormModal(prodId = null) {
+            document.getElementById('crud-prod-id').value = prodId || '';
+            if (prodId) {
+                const p = products.find(item => item.id === prodId);
+                document.getElementById('crud-modal-title').innerText = 'Editar Producto / Servicio';
+                document.getElementById('crud-prod-name').value = p.name;
+                document.getElementById('crud-prod-price').value = p.price;
+                document.getElementById('crud-prod-type').value = p.type;
+                document.getElementById('crud-prod-desc').value = p.description;
+            } else {
+                document.getElementById('crud-modal-title').innerText = 'Nuevo Producto / Servicio';
+                document.getElementById('crud-prod-name').value = '';
+                document.getElementById('crud-prod-price').value = '';
+                document.getElementById('crud-prod-desc').value = '';
+            }
+            document.getElementById('product-crud-modal').classList.remove('hidden');
+        }
+        function closeProductFormModal() { document.getElementById('product-crud-modal').classList.add('hidden'); }
+
+        function saveStoreProduct(e) {
+            e.preventDefault();
+            const storeId = parseInt(document.getElementById('admin-store-selector').value, 10);
+            const store = stores.find(s => s.id === storeId);
+            const editId = document.getElementById('crud-prod-id').value;
+            const name = document.getElementById('crud-prod-name').value.trim();
+            const price = parseFloat(document.getElementById('crud-prod-price').value);
+            const type = document.getElementById('crud-prod-type').value;
+            const description = document.getElementById('crud-prod-desc').value.trim();
+
+            if (editId) {
+                const p = products.find(item => item.id === parseInt(editId, 10));
+                if (p) Object.assign(p, { name, price, type, description });
+            } else {
+                products.unshift({ id: Date.now(), storeId, name, price, type, description, image: store.logo });
+            }
+            closeProductFormModal();
+            renderStoreAdminDashboard();
+            renderPopularProducts();
+            showToast('Catálogo actualizado correctamente.', 'success');
+        }
+
+        function deleteStoreProduct(prodId) {
+            products = products.filter(p => p.id !== prodId);
+            renderStoreAdminDashboard();
+            renderPopularProducts();
+            showToast('Artículo eliminado del catálogo.', 'info');
+        }
+
+        // -------------------------------------------------------------------------
+        // 13. PANEL DEL SUPERUSUARIO (APROBACIÓN DE TIENDAS Y GRÁFICAS GLOBALES)
+        // -------------------------------------------------------------------------
+        function renderSuperAdminView() {
+            const pending = stores.filter(s => s.status === 'pendiente');
+            document.getElementById('super-kpi-total').innerText = stores.length;
+            document.getElementById('super-kpi-pending').innerText = pending.length;
+            document.getElementById('super-kpi-products').innerText = products.length;
+
+            document.getElementById('pending-stores-list').innerHTML = pending.length === 0
+                ? `<p class="text-gray-500 col-span-full">No hay solicitudes pendientes por revisar.</p>`
+                : pending.map(s => `
+                    <div class="border border-amber-300 bg-amber-50/50 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">Pendiente</span>
+                            <h4 class="font-extrabold text-slate-900 text-sm mt-1">${s.name}</h4>
+                            <p class="text-gray-600">${s.category} • 📍 ${s.colonia}</p>
+                            <p class="text-gray-500 mt-1">${s.desc}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="approveOrRejectStore(${s.id}, 'aprobado')" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Aprobar y Publicar</button>
+                            <button onclick="approveOrRejectStore(${s.id}, 'rechazado')" class="px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 font-bold rounded-xl">Rechazar</button>
+                        </div>
+                    </div>
+                `).join('');
+
+            document.getElementById('super-stores-tbody').innerHTML = stores.map(s => `
+                <tr>
+                    <td class="py-2 px-3 font-bold text-slate-900">${s.name}</td>
+                    <td class="py-2 px-3">${s.colonia}</td>
+                    <td class="py-2 px-3">
+                        <span class="px-2 py-0.5 rounded-full font-bold text-[10px] ${s.status === 'aprobado' ? 'bg-emerald-100 text-emerald-800' : s.status === 'pendiente' ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800'}">
+                            ${s.status.toUpperCase()}
+                        </span>
+                    </td>
+                    <td class="py-2 px-3 text-right">
+                        <button onclick="toggleSuspendStore(${s.id})" class="px-2.5 py-1 rounded-lg font-bold ${s.status === 'aprobado' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}">
+                            ${s.status === 'aprobado' ? 'Suspender' : 'Activar'}
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('audit-logs-list').innerHTML = auditLogs.map(l => `
+                <div class="p-2.5 bg-gray-50 border border-gray-200 rounded-xl">
+                    <span class="text-[10px] font-bold text-emerald-700 block">${l.time}</span>
+                    <span class="text-gray-800">${l.action}</span>
+                </div>
+            `).join('');
+
+            renderSuperAdminCharts();
+        }
+
+        function approveOrRejectStore(storeId, newStatus) {
+            const store = stores.find(s => s.id === storeId);
+            if (!store) return;
+            store.status = newStatus;
+            auditLogs.unshift({ time: "Ahora", action: `Superusuario marcó "${store.name}" como ${newStatus.toUpperCase()}` });
+            renderSuperAdminView();
+            renderClientStores();
+            renderNearbyBestStores();
+            showToast(`Establecimiento "${store.name}" actualizado a ${newStatus}.`, 'success');
+        }
+
+        function toggleSuspendStore(storeId) {
+            const store = stores.find(s => s.id === storeId);
+            if (!store) return;
+            store.status = store.status === 'aprobado' ? 'suspendido' : 'aprobado';
+            auditLogs.unshift({ time: "Ahora", action: `Estado de "${store.name}" cambiado a ${store.status}` });
+            renderSuperAdminView();
+            renderClientStores();
+            renderNearbyBestStores();
+        }
+
+        function renderSuperAdminCharts() {
+            if (typeof Chart === 'undefined') return;
+            const colCounts = {};
+            const catCounts = {};
+            stores.forEach(s => {
+                colCounts[s.colonia] = (colCounts[s.colonia] || 0) + 1;
+                catCounts[s.category] = (catCounts[s.category] || 0) + 1;
+            });
+
+            const c1 = document.getElementById('adminColoniaChart');
+            if (c1) {
+                if (coloniaChartInstance) coloniaChartInstance.destroy();
+                coloniaChartInstance = new Chart(c1, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(colCounts),
+                        datasets: [{ label: 'Negocios', data: Object.values(colCounts), backgroundColor: '#059669', borderRadius: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+                });
+            }
+
+            const c2 = document.getElementById('adminCategoryChart');
+            if (c2) {
+                if (categoryChartInstance) categoryChartInstance.destroy();
+                categoryChartInstance = new Chart(c2, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(catCounts),
+                        datasets: [{ data: Object.values(catCounts), backgroundColor: ['#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b'] }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
